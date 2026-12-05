@@ -1,0 +1,16 @@
+<Project>
+  <!-- Gemeinsame Einstellungen für alle Projekte der Solution -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- CA1305: Meldungen sollen bewusst im Gebietsschema des Benutzers formatiert werden -->
+    <NoWarn>$(NoWarn);CA1305</NoWarn>
+    <Version>0.1.0</Version>
+    <Company>BackupTool</Company>
+    <Product>BackupTool</Product>
+  </PropertyGroup>
+</Project>

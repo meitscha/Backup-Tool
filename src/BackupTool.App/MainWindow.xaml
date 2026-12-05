@@ -1,0 +1,489 @@
+﻿<ui:FluentWindow x:Class="BackupTool.App.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:vm="clr-namespace:BackupTool.App.ViewModels"
+                 xmlns:core="clr-namespace:BackupTool.Core.Backup;assembly=BackupTool.Core"
+                 Title="BackupTool"
+                 Width="1200" Height="820"
+                 MinWidth="1000" MinHeight="660"
+                 WindowStartupLocation="CenterScreen"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica"
+                 WindowCornerPreference="Round">
+
+    <ui:FluentWindow.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+        <!-- Karte im Fluent-Stil -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16" />
+        </Style>
+
+        <Style x:Key="CardTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="Caption" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style x:Key="StatValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+
+        <Style x:Key="SmallButton" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+            <Setter Property="Padding" Value="10,5" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+        </Style>
+
+        <!-- Pfadliste (Quellen / Ausnahmen) -->
+        <DataTemplate x:Key="PathItem">
+            <StackPanel ToolTip="{Binding}" Margin="0,1">
+                <TextBlock Text="{Binding Converter={x:Static vm:FolderNameConverter.Instance}}"
+                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding}" FontSize="12" TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </DataTemplate>
+
+        <Style x:Key="PathList" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ItemTemplate" Value="{StaticResource PathItem}" />
+        </Style>
+
+        <!-- Logzeile -->
+        <DataTemplate x:Key="LogItem" DataType="{x:Type core:LogEntry}">
+            <Grid Margin="0,1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="62" />
+                    <ColumnDefinition Width="24" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0"
+                           Text="{Binding Time, StringFormat=HH:mm:ss}"
+                           FontFamily="Cascadia Mono, Consolas"
+                           FontSize="12"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                <ui:SymbolIcon Grid.Column="1" FontSize="15" VerticalAlignment="Center">
+                    <ui:SymbolIcon.Style>
+                        <Style TargetType="ui:SymbolIcon">
+                            <Setter Property="Symbol" Value="Info24" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Kind}" Value="{x:Static core:LogKind.Copied}">
+                                    <Setter Property="Symbol" Value="DocumentCopy24" />
+                                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Kind}" Value="{x:Static core:LogKind.Trashed}">
+                                    <Setter Property="Symbol" Value="Delete24" />
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Kind}" Value="{x:Static core:LogKind.Warning}">
+                                    <Setter Property="Symbol" Value="Warning24" />
+                                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Kind}" Value="{x:Static core:LogKind.Error}">
+                                    <Setter Property="Symbol" Value="ErrorCircle24" />
+                                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ui:SymbolIcon.Style>
+                </ui:SymbolIcon>
+                <TextBlock Grid.Column="2"
+                           Text="{Binding Converter={x:Static vm:LogMessageConverter.Instance}}"
+                           ToolTip="{Binding Message}"
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center"
+                           FontSize="13" />
+            </Grid>
+        </DataTemplate>
+    </ui:FluentWindow.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" Title="BackupTool" />
+
+        <!-- Kopfzeile mit Theme-Schalter -->
+        <Grid Grid.Row="1" Margin="24,0,24,16">
+            <StackPanel>
+                <TextBlock Text="Backup" FontSize="28" FontWeight="SemiBold" />
+                <TextBlock Style="{StaticResource Caption}"
+                           Text="1:1-Kopie auf NAS oder Laufwerk – Dateien bleiben am Ziel direkt lesbar." />
+            </StackPanel>
+            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
+                <ui:SymbolIcon Symbol="WeatherSunny24" FontSize="18" Margin="0,0,8,0"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <ui:ToggleSwitch IsChecked="{Binding IsDarkTheme}"
+                                 ToolTip="Helles / dunkles Design"
+                                 AutomationProperties.Name="Dunkles Design" />
+                <ui:SymbolIcon Symbol="WeatherMoon24" FontSize="18" Margin="4,0,0,0"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="2" Margin="24,0,24,24">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="440" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ============================== Links: Konfiguration -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" MinHeight="120" />
+                    <RowDefinition Height="12" />
+                    <RowDefinition Height="*" MinHeight="110" />
+                    <RowDefinition Height="12" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Quellen -->
+                <Border Grid.Row="0" Style="{StaticResource Card}">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource CardTitle}" Text="Quellen" />
+                                <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,1,0,0"
+                                           Text="{Binding Sources.Count, StringFormat=({0})}" />
+                            </StackPanel>
+                            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                                <ui:Button Style="{StaticResource SmallButton}" Content="Ordner" Icon="{ui:SymbolIcon FolderAdd24}"
+                                           Command="{Binding AddSourceFoldersCommand}" ToolTip="Ordner als Quelle hinzufügen" />
+                                <ui:Button Style="{StaticResource SmallButton}" Content="Datei" Icon="{ui:SymbolIcon DocumentAdd24}"
+                                           Command="{Binding AddSourceFilesCommand}" ToolTip="Einzelne Datei als Quelle hinzufügen" />
+                                <ui:Button Style="{StaticResource SmallButton}" Icon="{ui:SymbolIcon Delete24}"
+                                           Command="{Binding RemoveSourceCommand}" ToolTip="Ausgewählte Quelle entfernen (Entf)"
+                                           AutomationProperties.Name="Quelle entfernen" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid>
+                            <ListBox x:Name="SourcesList"
+                                     ItemsSource="{Binding Sources}"
+                                     SelectedItem="{Binding SelectedSource}"
+                                     Style="{StaticResource PathList}"
+                                     IsEnabled="{Binding IsIdle}"
+                                     AllowDrop="True"
+                                     Drop="SourcesList_Drop"
+                                     DragOver="PathList_DragOver"
+                                     KeyDown="SourcesList_KeyDown" />
+                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       TextAlignment="Center" IsHitTestVisible="False"
+                                       Text="Noch keine Quelle.&#x0a;Ordner hinzufügen oder aus dem Explorer hierher ziehen.">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Sources.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+
+                <!-- Ausnahmen -->
+                <Border Grid.Row="2" Style="{StaticResource Card}">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource CardTitle}" Text="Ausnahmen" />
+                                <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,1,0,0"
+                                           Text="{Binding Exclusions.Count, StringFormat=({0})}" />
+                            </StackPanel>
+                            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                                <ui:Button Style="{StaticResource SmallButton}" Content="Ordner" Icon="{ui:SymbolIcon FolderProhibited24}"
+                                           Command="{Binding AddExclusionFoldersCommand}" ToolTip="Unterordner einer Quelle ausschließen" />
+                                <ui:Button Style="{StaticResource SmallButton}" Content="Datei" Icon="{ui:SymbolIcon DocumentDismiss24}"
+                                           Command="{Binding AddExclusionFilesCommand}" ToolTip="Datei innerhalb einer Quelle ausschließen" />
+                                <ui:Button Style="{StaticResource SmallButton}" Icon="{ui:SymbolIcon Delete24}"
+                                           Command="{Binding RemoveExclusionCommand}" ToolTip="Ausgewählte Ausnahme entfernen (Entf)"
+                                           AutomationProperties.Name="Ausnahme entfernen" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid>
+                            <ListBox x:Name="ExclusionsList"
+                                     ItemsSource="{Binding Exclusions}"
+                                     SelectedItem="{Binding SelectedExclusion}"
+                                     Style="{StaticResource PathList}"
+                                     IsEnabled="{Binding IsIdle}"
+                                     AllowDrop="True"
+                                     Drop="ExclusionsList_Drop"
+                                     DragOver="PathList_DragOver"
+                                     KeyDown="ExclusionsList_KeyDown" />
+                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       TextAlignment="Center" IsHitTestVisible="False"
+                                       Text="Keine Ausnahmen.&#x0a;Optional: Unterordner oder Dateien, die nicht gesichert werden sollen.">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Exclusions.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+
+                <!-- Ziel + Modus -->
+                <Border Grid.Row="4" Style="{StaticResource Card}" IsEnabled="{Binding IsIdle}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="Ziel" Margin="0,0,0,10" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ui:TextBox Grid.Column="0"
+                                        Text="{Binding TargetPath, UpdateSourceTrigger=PropertyChanged}"
+                                        PlaceholderText="z. B. Z:\Backup oder \\192.168.1.10\Backup"
+                                        Icon="{ui:SymbolIcon Server24}"
+                                        ToolTip="Netzlaufwerk (Z:\…) oder UNC-Pfad (\\Server\Freigabe\…)" />
+                            <ui:Button Grid.Column="1" Margin="8,0,0,0" Content="Durchsuchen" Icon="{ui:SymbolIcon FolderOpen24}"
+                                       Command="{Binding BrowseTargetCommand}" VerticalAlignment="Stretch" />
+                        </Grid>
+                        <CheckBox Margin="0,14,0,0" IsChecked="{Binding Incremental}"
+                                  Content="Nur geänderte Dateien kopieren (Inkrementell)" />
+                        <TextBlock Margin="28,2,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                    <Setter Property="Text" Value="Aus = Vollkopie: Alle Dateien werden neu kopiert und am Ziel überschrieben." />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Incremental}" Value="True">
+                                            <Setter Property="Text" Value="Vergleich über Größe und Änderungsdatum – kopiert nur neue und geänderte Dateien." />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- Hinweise -->
+                <ui:InfoBar Grid.Row="5" Margin="0,12,0,0"
+                            Title="Hinweis"
+                            Message="{Binding NoticeText}"
+                            IsOpen="{Binding NoticeOpen, Mode=TwoWay}"
+                            Severity="Warning"
+                            IsClosable="True" />
+
+                <!-- Start / Abbrechen -->
+                <Grid Grid.Row="6" Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <ui:Button Grid.Column="0" Appearance="Primary" HorizontalAlignment="Stretch" Height="42"
+                               Content="Backup starten" Icon="{ui:SymbolIcon Play24}" FontWeight="SemiBold"
+                               Command="{Binding StartCommand}" />
+                    <ui:Button Grid.Column="2" HorizontalAlignment="Stretch" Height="42"
+                               Content="Abbrechen" Icon="{ui:SymbolIcon Stop24}"
+                               Command="{Binding CancelCommand}" />
+                </Grid>
+            </Grid>
+
+            <!-- ============================== Rechts: Fortschritt, Ergebnis, Log -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Fortschritt -->
+                <Border Grid.Row="0" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <Grid>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="{Binding PhaseText}" TextTrimming="CharacterEllipsis" Margin="0,0,60,0" />
+                            <TextBlock HorizontalAlignment="Right" FontSize="15" FontWeight="SemiBold"
+                                       Text="{Binding ProgressPercent, StringFormat={}{0:0} %}"
+                                       Visibility="{Binding ProgressVisible, Converter={StaticResource BoolToVisibility}}" />
+                        </Grid>
+                        <ProgressBar Margin="0,12,0,14" Height="6" Minimum="0" Maximum="100"
+                                     Value="{Binding ProgressPercent, Mode=OneWay}"
+                                     IsIndeterminate="{Binding IsProgressIndeterminate}" />
+                        <UniformGrid Columns="4">
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Style="{StaticResource Caption}" Text="Dateien" />
+                                <TextBlock Style="{StaticResource StatValue}" Text="{Binding FilesText}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Style="{StaticResource Caption}" Text="Datenmenge" />
+                                <TextBlock Style="{StaticResource StatValue}" Text="{Binding BytesText}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Style="{StaticResource Caption}" Text="Geschwindigkeit" />
+                                <TextBlock Style="{StaticResource StatValue}" Text="{Binding SpeedText}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Caption}" Text="Restzeit" />
+                                <TextBlock Style="{StaticResource StatValue}" Text="{Binding EtaText}" />
+                            </StackPanel>
+                        </UniformGrid>
+                        <TextBlock Margin="0,12,0,0" FontSize="12"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Text="{Binding CurrentItem}" ToolTip="{Binding CurrentItem}"
+                                   TextTrimming="CharacterEllipsis" MinHeight="16" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Abschluss-Zusammenfassung -->
+                <ui:InfoBar Grid.Row="1" Margin="0,12,0,0"
+                            Title="{Binding SummaryTitle}"
+                            Message="{Binding SummaryMessage}"
+                            Severity="{Binding SummarySeverity}"
+                            IsOpen="{Binding SummaryOpen, Mode=TwoWay}"
+                            IsClosable="True" />
+
+                <!-- Fehlgeschlagene / gesperrte Dateien -->
+                <Border Grid.Row="2" Margin="0,12,0,0" Style="{StaticResource Card}" Padding="16,12"
+                        Visibility="{Binding SummaryDetailsVisible, Converter={StaticResource BoolToVisibility}}">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Top">
+                            <TextBlock FontSize="14">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CardTitle}">
+                                        <Setter Property="Text" Value="{Binding Failures.Count, StringFormat=Nicht gesicherte Dateien ({0})}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Failures.Count}" Value="0">
+                                                <Setter Property="Text" Value="Alle Dateien gesichert" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <ui:Button HorizontalAlignment="Right" Padding="10,4"
+                                       Content="Papierkorb öffnen" Icon="{ui:SymbolIcon FolderOpen24}"
+                                       Command="{Binding OpenTrashCommand}">
+                                <ui:Button.Style>
+                                    <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding TrashFolder}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ui:Button.Style>
+                            </ui:Button>
+                        </Grid>
+                        <ListBox Margin="0,8,0,0" MaxHeight="170" ItemsSource="{Binding Failures}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.Style>
+                                <Style TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Failures.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ListBox.Style>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:FailureRow}">
+                                    <Grid>
+                                        <Grid.ToolTip>
+                                            <TextBlock><Run Text="{Binding Path, Mode=OneWay}" /><LineBreak /><Run Text="{Binding Message, Mode=OneWay}" /></TextBlock>
+                                        </Grid.ToolTip>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="140" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                CornerRadius="4" Padding="6,1"
+                                                Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                            <TextBlock Text="{Binding Kind}" FontSize="12" FontWeight="SemiBold" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding DisplayPath}" TextTrimming="CharacterEllipsis" FontSize="13" />
+                                            <TextBlock Text="{Binding Message}" TextTrimming="CharacterEllipsis" FontSize="12"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+
+                <!-- Live-Log -->
+                <Border Grid.Row="3" Margin="0,12,0,0" Style="{StaticResource Card}">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource CardTitle}" Text="Protokoll" />
+                                <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,1,0,0"
+                                           Text="{Binding Log.Count, StringFormat=({0:N0})}" />
+                            </StackPanel>
+                            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                                <CheckBox Content="Automatisch scrollen" IsChecked="{Binding AutoScroll}" MinWidth="0" />
+                                <ui:Button Style="{StaticResource SmallButton}" Icon="{ui:SymbolIcon Broom24}"
+                                           Command="{Binding ClearLogCommand}" ToolTip="Protokoll leeren"
+                                           AutomationProperties.Name="Protokoll leeren" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid>
+                            <ListBox x:Name="LogList"
+                                     ItemsSource="{Binding Log}"
+                                     ItemTemplate="{StaticResource LogItem}"
+                                     VirtualizingPanel.IsVirtualizing="True"
+                                     VirtualizingPanel.VirtualizationMode="Recycling"
+                                     VirtualizingPanel.ScrollUnit="Pixel"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                        <Setter Property="Padding" Value="6,2" />
+                                        <Setter Property="Margin" Value="0" />
+                                        <Setter Property="MinHeight" Value="0" />
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                            </ListBox>
+                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                                       Text="Hier erscheinen kopierte, verschobene und fehlerhafte Dateien.">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Log.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</ui:FluentWindow>

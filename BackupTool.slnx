@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BackupTool.App/BackupTool.App.csproj" />
+    <Project Path="src/BackupTool.Core/BackupTool.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BackupTool.Core.Tests/BackupTool.Core.Tests.csproj" />
+  </Folder>
+</Solution>
