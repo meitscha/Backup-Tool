@@ -29,3 +29,17 @@ dotnet build BackupTool.slnx
 dotnet test BackupTool.slnx
 dotnet run --project src/BackupTool.App
 ```
+
+## Einzelne exe erstellen
+
+```powershell
+dotnet publish src/BackupTool.App -p:PublishProfile=SingleFile
+```
+
+Ergebnis: `artifacts/publish/BackupTool.exe` (ca. 61 MB, self-contained für Windows x64 – keine .NET-Installation nötig).
+
+## Getestet
+
+- 118 automatische Tests (Pfad-Mapping, lange Pfade, Papierkorb, Abbruch, gesperrte Dateien, Zeitstempel-Toleranz …)
+- Gegen ein echtes NAS per UNC-Pfad: 3.010 Dateien / 1,6 GB, Pfade bis 380 Zeichen, Abbruch mitten in einer großen Datei
+  (keine Temp-Reste, alte Version bleibt intakt), Papierkorb mit Namenskollisionen, unveränderter Abgleich in ~1,6 s

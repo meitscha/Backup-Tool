@@ -6,7 +6,13 @@
     <RootNamespace>BackupTool.App</RootNamespace>
     <AssemblyName>BackupTool</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Description>BackupTool – 1:1-Backup auf NAS oder Laufwerk</Description>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <Using Include="System.IO" />

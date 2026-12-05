@@ -4,7 +4,9 @@ namespace BackupTool.App;
 
 /// <summary>
 /// Entwickler-Schalter für automatisierte UI-Prüfungen (nur in Debug-Builds wirksam):
-/// <c>--screenshot datei.png [--theme dark] [--source X]… [--exclude X]… [--target X] [--full] [--autostart]</c>.
+/// <c>--screenshot datei.png [--theme dark] [--source X]… [--exclude X]… [--target X] [--full] [--autostart]</c>,
+/// dazu <c>--midshot datei.png --midshot-after Sek</c> (Screenshot während des Laufs),
+/// <c>--cancel-after Sek</c> (Abbrechen-Button nach X Sekunden) und <c>--report datei.txt</c> (Ergebnis als Text).
 /// Im Screenshot-Modus wird eine temporäre Einstellungsdatei verwendet,
 /// die echten Einstellungen bleiben unberührt.
 /// </summary>
@@ -13,10 +15,16 @@ internal sealed class DevOptions
     public string? ScreenshotPath { get; private set; }
     public string? SettingsPath { get; private set; }
     public bool AutoStart { get; private set; }
+    public string? MidShotPath { get; private set; }
+    public double MidShotAfterSeconds { get; private set; } = 5;
+    public double? CancelAfterSeconds { get; private set; }
+    public string? ReportPath { get; private set; }
 
+#pragma warning disable CS0649 // Im Release-Build werden die Entwickler-Schalter nie gesetzt.
     private AppTheme? _theme;
     private bool _full;
     private string? _target;
+#pragma warning restore CS0649
     private readonly List<string> _sources = [];
     private readonly List<string> _exclusions = [];
 
@@ -36,6 +44,10 @@ internal sealed class DevOptions
                 case "--target": options._target = Next(); break;
                 case "--full": options._full = true; break;
                 case "--autostart": options.AutoStart = true; break;
+                case "--midshot": options.MidShotPath = Next(); break;
+                case "--midshot-after": options.MidShotAfterSeconds = double.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
+                case "--cancel-after": options.CancelAfterSeconds = double.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
+                case "--report": options.ReportPath = Next(); break;
             }
         }
         if (options.ScreenshotPath is not null)

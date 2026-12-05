@@ -1,4 +1,6 @@
 #if DEBUG
+using System.Diagnostics;
+using System.Text;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -8,13 +10,14 @@ using BackupTool.App.ViewModels;
 namespace BackupTool.App.DevTools;
 
 /// <summary>
-/// Nur Debug: startet optional einen echten Lauf über die UI, rendert das Fenster
-/// als PNG und beendet die App. Dient zur automatischen Sichtprüfung.
+/// Nur Debug: startet optional einen echten Lauf über die UI, macht Screenshots
+/// (auch während des Laufs), kann abbrechen, schreibt einen Textbericht und beendet die App.
 /// </summary>
 internal static class ScreenshotRunner
 {
     public static async Task RunAsync(MainWindow window, MainViewModel viewModel, DevOptions options)
     {
+        var report = new StringBuilder();
         try
         {
             await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
@@ -22,12 +25,70 @@ internal static class ScreenshotRunner
 
             if (options.AutoStart && viewModel.StartCommand.CanExecute(null))
             {
-                await viewModel.StartCommand.ExecuteAsync(null);
+                var stopwatch = Stopwatch.StartNew();
+                var run = viewModel.StartCommand.ExecuteAsync(null);
+                var side = new List<Task>();
+
+                if (options.MidShotPath is not null)
+                {
+                    side.Add(Task.Run(async () =>
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(options.MidShotAfterSeconds));
+                        await window.Dispatcher.InvokeAsync(() =>
+                        {
+                            if (viewModel.IsRunning)
+                            {
+                                Render(window, options.MidShotPath);
+                                report.AppendLine($"Midshot nach {options.MidShotAfterSeconds} s: {viewModel.PhaseText} | {viewModel.FilesText} | {viewModel.BytesText} | {viewModel.SpeedText} | Rest {viewModel.EtaText} | {viewModel.ProgressPercent:0.0} %");
+                            }
+                            else
+                            {
+                                report.AppendLine("Midshot: Lauf war schon beendet.");
+                            }
+                        });
+                    }));
+                }
+
+                if (options.CancelAfterSeconds is { } cancelAfter)
+                {
+                    side.Add(Task.Run(async () =>
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(cancelAfter));
+                        await window.Dispatcher.InvokeAsync(() =>
+                        {
+                            if (viewModel.CancelCommand.CanExecute(null))
+                            {
+                                report.AppendLine($"Abbrechen gedrückt nach {cancelAfter} s, aktuelle Datei: {viewModel.CurrentItem}");
+                                viewModel.CancelCommand.Execute(null);
+                            }
+                        });
+                    }));
+                }
+
+                await run;
+                report.AppendLine($"Laufzeit (Klick bis Ende): {stopwatch.Elapsed.TotalSeconds:0.0} s");
+                await Task.WhenAll(side);
                 await Task.Delay(600);
             }
 
             await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
             Render(window, options.ScreenshotPath!);
+
+            if (options.ReportPath is not null)
+            {
+                report.AppendLine($"Titel: {viewModel.SummaryTitle}");
+                report.AppendLine($"Meldung: {viewModel.SummaryMessage}");
+                foreach (var failure in viewModel.Failures)
+                {
+                    report.AppendLine($"Fehler: [{failure.Kind}] {failure.Path} – {failure.Message}");
+                }
+                report.AppendLine("--- Log (letzte 15) ---");
+                foreach (var entry in viewModel.Log.TakeLast(15))
+                {
+                    report.AppendLine($"{entry.Time:HH:mm:ss} {entry.Kind,-8} {entry.Message}");
+                }
+                File.WriteAllText(options.ReportPath, report.ToString());
+            }
         }
         finally
         {
