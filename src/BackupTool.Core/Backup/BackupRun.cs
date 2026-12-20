@@ -570,7 +570,7 @@ internal sealed class BackupRun
                 Log(LogKind.Info, $"Backup erfolgreich: {result.CopiedFiles} kopiert ({ByteFormatter.Format(result.CopiedBytes)}), {result.UnchangedFiles} unverändert, {result.TrashedFiles} in Papierkorb. Dauer {duration}.");
                 break;
             case BackupStatus.CompletedWithErrors:
-                Log(LogKind.Warning, $"Backup mit Problemen beendet: {result.CopiedFiles} kopiert, {result.Failures.Count} fehlgeschlagen/übersprungen. Dauer {duration}.");
+                Log(LogKind.Warning, $"Backup mit Problemen beendet: {result.CopiedFiles} kopiert ({ByteFormatter.Format(result.CopiedBytes)}), {result.UnchangedFiles} unverändert, {result.Failures.Count} fehlgeschlagen/übersprungen. Dauer {duration}.");
                 break;
             case BackupStatus.Cancelled:
                 Log(LogKind.Warning, $"Backup abgebrochen. Bis dahin {result.CopiedFiles} Datei(en) vollständig kopiert – keine halbfertigen Dateien am Ziel.");
@@ -578,6 +578,15 @@ internal sealed class BackupRun
             case BackupStatus.Failed:
                 Log(LogKind.Error, $"Backup fehlgeschlagen: {result.FatalError}");
                 break;
+        }
+
+        if (result.Failures.Count > 0)
+        {
+            Log(LogKind.Warning, $"Fehlerprotokoll ({result.Failures.Count} nicht gesicherte Elemente):");
+            foreach (var failure in result.Failures)
+            {
+                Log(LogKind.Error, $"{failure.Path} – {failure.Message}", failure.Path);
+            }
         }
     }
 }

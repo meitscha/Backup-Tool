@@ -43,6 +43,30 @@ public partial class MainWindow : FluentWindow
         });
     }
 
+    /// <summary>Stellt das Fenster aus dem Infobereich (Taskleiste) wieder her.</summary>
+    public void RestoreFromTray()
+    {
+        if (!IsVisible)
+        {
+            Show();
+        }
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = WindowState.Normal;
+        }
+        Activate();
+        Focus();
+    }
+
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+        if (WindowState == WindowState.Minimized && _viewModel.MinimizeToTray)
+        {
+            Hide();
+        }
+    }
+
     /// <summary>Schließen während eines Laufs: erst sauber abbrechen, dann schließen.</summary>
     protected override void OnClosing(CancelEventArgs e)
     {

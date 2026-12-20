@@ -1,0 +1,101 @@
+using BackupTool.Core.Backup;
+using BackupTool.Core.Monitoring;
+using BackupTool.Core.Settings;
+using Xunit;
+
+namespace BackupTool.Core.Tests;
+
+public sealed class BackgroundMonitorTests : IDisposable
+{
+    private readonly string _tempRoot = Path.Combine(Path.GetTempPath(), $"BackupToolMonitorTest_{Guid.NewGuid():N}");
+
+    public BackgroundMonitorTests()
+    {
+        Directory.CreateDirectory(_tempRoot);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_tempRoot))
+        {
+            Directory.Delete(_tempRoot, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ReminderPolicy_ReturnsFalse_WhenNoBackupRecordedYet()
+    {
+        var now = new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
+        Assert.False(BackupReminderPolicy.ShouldRemind(now, null, null, 5));
+    }
+
+    [Fact]
+    public void ReminderPolicy_ReturnsTrue_WhenLastBackupIsFiveOrMoreDaysOld()
+    {
+        var now = new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
+        var fiveDaysAgo = now.AddDays(-5);
+        var fourDaysAgo = now.AddDays(-4).AddHours(-23);
+
+        Assert.True(BackupReminderPolicy.ShouldRemind(now, fiveDaysAgo, null, 5));
+        Assert.False(BackupReminderPolicy.ShouldRemind(now, fourDaysAgo, null, 5));
+    }
+
+    [Fact]
+    public void ReminderPolicy_RespectsSnooze()
+    {
+        var now = new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
+        var sixDaysAgo = now.AddDays(-6);
+        var snoozedUntil = now.AddHours(6);
+
+        Assert.False(BackupReminderPolicy.ShouldRemind(now, sixDaysAgo, snoozedUntil, 5));
+        Assert.True(BackupReminderPolicy.ShouldRemind(now.AddHours(7), sixDaysAgo, snoozedUntil, 5));
+    }
+
+    [Fact]
+    public void SettingsNormalize_ResetsInvalidIntervals()
+    {
+        var settings = new AppSettings
+        {
+            ReminderDays = 0,
+            BackgroundScanIntervalMinutes = 1,
+        }.Normalize();
+
+        Assert.Equal(5, settings.ReminderDays);
+        Assert.Equal(60, settings.BackgroundScanIntervalMinutes);
+    }
+
+    [Fact]
+    public async Task PendingChangesScanner_ReportsReachableAndCountsNewFiles()
+    {
+        var sourceDir = Path.Combine(_tempRoot, "Source");
+        var targetDir = Path.Combine(_tempRoot, "Target");
+        Directory.CreateDirectory(sourceDir);
+        Directory.CreateDirectory(targetDir);
+
+        await File.WriteAllTextAsync(Path.Combine(sourceDir, "a.txt"), "hello");
+        await File.WriteAllTextAsync(Path.Combine(sourceDir, "b.txt"), "world!");
+
+        var options = new BackupOptions([sourceDir], [], targetDir, Incremental: true);
+
+        var result = await PendingChangesScanner.ScanAsync(options);
+
+        Assert.True(result.TargetReachable);
+        Assert.Null(result.TargetError);
+        Assert.Equal(2, result.PendingFiles);
+        Assert.Equal(11, result.PendingBytes);
+    }
+
+    [Fact]
+    public async Task PendingChangesScanner_ReportsUnreachableTarget()
+    {
+        var sourceDir = Path.Combine(_tempRoot, "Source");
+        Directory.CreateDirectory(sourceDir);
+
+        var options = new BackupOptions([sourceDir], [], @"Q:\DoesNotExist\Backup", Incremental: true);
+
+        var result = await PendingChangesScanner.ScanAsync(options);
+
+        Assert.False(result.TargetReachable);
+        Assert.NotNull(result.TargetError);
+    }
+}

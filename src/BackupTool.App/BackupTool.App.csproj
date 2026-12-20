@@ -3,6 +3,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>BackupTool.App</RootNamespace>
     <AssemblyName>BackupTool</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -16,6 +17,8 @@
 
   <ItemGroup>
     <Using Include="System.IO" />
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
   </ItemGroup>
 
   <ItemGroup>

@@ -30,6 +30,24 @@ public sealed class AppSettings
 
     public AppTheme Theme { get; set; } = AppTheme.Light;
 
+    /// <summary>Fenster beim Minimieren in den Infobereich (Taskleiste) ausblenden.</summary>
+    public bool MinimizeToTray { get; set; } = true;
+
+    /// <summary>BackupTool automatisch mit Windows starten (minimiert in die Taskleiste).</summary>
+    public bool AutostartEnabled { get; set; }
+
+    /// <summary>Zeitpunkt der letzten erfolgreichen Sicherung (UTC).</summary>
+    public DateTimeOffset? LastBackupUtc { get; set; }
+
+    /// <summary>Erinnerungs-Pop-up bis zu diesem Zeitpunkt (UTC) pausieren.</summary>
+    public DateTimeOffset? ReminderSnoozedUntilUtc { get; set; }
+
+    /// <summary>Nach wie vielen Tagen ohne Sicherung erinnert wird.</summary>
+    public int ReminderDays { get; set; } = 5;
+
+    /// <summary>Intervall für den Hintergrund-Check (Ziel-Erreichbarkeit &amp; Änderungen) in Minuten.</summary>
+    public int BackgroundScanIntervalMinutes { get; set; } = 60;
+
     /// <summary>
     /// Bereinigt geladene oder von der UI kommende Werte: null-Listen, Leerzeichen,
     /// leere Einträge und Duplikate (Groß-/Kleinschreibung egal, Reihenfolge bleibt).
@@ -42,6 +60,14 @@ public sealed class AppSettings
         if (!Enum.IsDefined(Theme))
         {
             Theme = AppTheme.Light;
+        }
+        if (ReminderDays < 1)
+        {
+            ReminderDays = 5;
+        }
+        if (BackgroundScanIntervalMinutes < 5)
+        {
+            BackgroundScanIntervalMinutes = 60;
         }
         return this;
     }

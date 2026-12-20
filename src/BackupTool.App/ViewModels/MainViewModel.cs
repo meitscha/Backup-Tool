@@ -5,6 +5,7 @@ using System.Windows.Threading;
 using BackupTool.App.Services;
 using BackupTool.Core;
 using BackupTool.Core.Backup;
+using BackupTool.Core.Monitoring;
 using BackupTool.Core.Paths;
 using BackupTool.Core.Settings;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -37,6 +38,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         targetPath = settings.TargetPath;
         incremental = settings.Incremental;
         isDarkTheme = settings.Theme == AppTheme.Dark;
+        minimizeToTray = settings.MinimizeToTray;
+        autostartEnabled = settings.AutostartEnabled || AutostartService.IsEnabled();
+        UpdateLastBackupText();
 
         Sources.CollectionChanged += OnListChanged;
         Exclusions.CollectionChanged += OnListChanged;
@@ -77,6 +81,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private bool isDarkTheme;
 
     [ObservableProperty]
+    private bool minimizeToTray;
+
+    [ObservableProperty]
+    private bool autostartEnabled;
+
+    [ObservableProperty]
+    private string lastBackupText = "Noch kein Backup";
+
+    [ObservableProperty]
+    private string backgroundStatusText = "Hintergrund-Check wartet (5 Min. Startpuffer)";
+
+    [ObservableProperty]
     private bool noticeOpen;
 
     [ObservableProperty]
@@ -89,6 +105,25 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     partial void OnIsDarkThemeChanged(bool value)
     {
         ThemeService.Apply(value ? AppTheme.Dark : AppTheme.Light);
+        SaveSettings();
+    }
+
+    partial void OnMinimizeToTrayChanged(bool value) => SaveSettings();
+
+    partial void OnAutostartEnabledChanged(bool value)
+    {
+        if (!_initialized)
+        {
+            return;
+        }
+        try
+        {
+            AutostartService.SetEnabled(value);
+        }
+        catch (Exception ex)
+        {
+            ShowNotice($"Autostart konnte nicht geändert werden: {ex.Message}");
+        }
         SaveSettings();
     }
 
@@ -224,6 +259,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _settings.TargetPath = TargetPath;
         _settings.Incremental = Incremental;
         _settings.Theme = IsDarkTheme ? AppTheme.Dark : AppTheme.Light;
+        _settings.MinimizeToTray = MinimizeToTray;
+        _settings.AutostartEnabled = AutostartEnabled;
         try
         {
             _store.Save(_settings);
@@ -283,6 +320,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _cts = null;
             CancelRequested = false;
             IsRunning = false;
+        }
+
+        if (result.Status is BackupStatus.Success or BackupStatus.CompletedWithErrors)
+        {
+            _settings.LastBackupUtc = DateTimeOffset.UtcNow;
+            _settings.ReminderSnoozedUntilUtc = null;
+            SaveSettings();
+            UpdateLastBackupText();
         }
 
         ShowSummary(result);
@@ -479,6 +524,68 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
         }
+    }
+
+    public AppSettings GetSettingsSnapshot() => new AppSettings
+    {
+        SchemaVersion = _settings.SchemaVersion,
+        Sources = [.. Sources],
+        Exclusions = [.. Exclusions],
+        TargetPath = TargetPath,
+        Incremental = Incremental,
+        Theme = IsDarkTheme ? AppTheme.Dark : AppTheme.Light,
+        MinimizeToTray = MinimizeToTray,
+        AutostartEnabled = AutostartEnabled,
+        LastBackupUtc = _settings.LastBackupUtc,
+        ReminderSnoozedUntilUtc = _settings.ReminderSnoozedUntilUtc,
+        ReminderDays = _settings.ReminderDays,
+        BackgroundScanIntervalMinutes = _settings.BackgroundScanIntervalMinutes,
+    }.Normalize();
+
+    public void SnoozeReminder()
+    {
+        _settings.ReminderSnoozedUntilUtc = DateTimeOffset.UtcNow.AddHours(24);
+        SaveSettings();
+    }
+
+    public void TryStartFromReminder()
+    {
+        if (StartCommand.CanExecute(null))
+        {
+            StartCommand.Execute(null);
+        }
+    }
+
+    public void UpdateBackgroundStatus(BackgroundScanResult? scan)
+    {
+        if (scan is null)
+        {
+            BackgroundStatusText = "Hintergrund-Check: keine Quelle/Ziel konfiguriert";
+            return;
+        }
+
+        BackgroundStatusText = scan.TargetReachable
+            ? scan.PendingFiles == 0
+                ? "Ziel erreichbar • Alles aktuell"
+                : $"Ziel erreichbar • {scan.PendingFiles:N0} neue/geänderte Datei(en) ({ByteFormatter.Format(scan.PendingBytes)})"
+            : "Ziel nicht erreichbar";
+    }
+
+    public string FormatTrayTooltip(BackgroundScanResult? scan)
+    {
+        var targetLine = scan is null
+            ? "Ziel: nicht geprüft"
+            : scan.TargetReachable
+                ? $"Ziel OK • {scan.PendingFiles:N0} Änderungen ({ByteFormatter.Format(scan.PendingBytes)})"
+                : "Ziel nicht erreichbar";
+        return $"BackupTool\n{targetLine}\n{LastBackupText}";
+    }
+
+    private void UpdateLastBackupText()
+    {
+        LastBackupText = _settings.LastBackupUtc is { } utc
+            ? $"Letztes Backup: {utc.ToLocalTime():dd.MM.yyyy HH:mm}"
+            : "Noch kein Backup";
     }
 
     public void Dispose()
