@@ -1,0 +1,47 @@
+# Changelog
+
+## 3.2.1 – 2026-12-25
+
+### Neu
+- Einstellungen → „Was soll mitgesichert werden?“: Lesezeichen (Edge, Chrome, Firefox; ohne Passwörter und Verlauf)
+  und das aktuelle Desktop-Hintergrundbild (Kopie von Windows)
+- Das Angehakte wird in `%USERPROFILE%\BackupTool-Sicherung` gesammelt und von dort mitgesichert
+
+### Geändert
+- Überschrift weiter oben, Status in drei Kärtchen (letztes Backup, Ziel, offene Änderungen)
+- Info-Seite: Version und Copyright als Links statt Knöpfe
+
+## 3.2.0 – 2026-12-25
+
+### Neu
+- Menü (☰) mit den Seiten „Einstellungen“ und „Info“
+- Automatische Update-Prüfung (alle 6 Stunden und per Klick auf die Version), Aktualisieren per Knopf
+- Das Programm kopiert sich beim ersten Start nach `%LOCALAPPDATA%\Programs\BackupTool` und legt eine
+  Startmenü-Verknüpfung an; bisherige Einstellungen werden übernommen
+- Knopf „Ordner öffnen“ beim Protokoll
+
+### Geändert
+- Inkrementell, Autostart, Taskleiste und Design liegen in den Einstellungen
+- Versionsnummer steht nur noch auf der Info-Seite
+
+### Behoben
+- Scrollbalken überdeckt in den Listen keine Einträge mehr
+
+## 3.1.2 – 2026-12-25
+- Das Forgejo-Release übernimmt die auf GitHub gebaute EXE
+
+## 3.1.1 – 2026-12-25
+- Release-Build auf GitHub korrigiert (erste veröffentlichte EXE mit den Neuerungen aus 3.1.0)
+
+## 3.1.0 – 2026-12-25 (ohne Release)
+- Protokoll als Textdatei exportieren
+- Quellen, Ausnahmen und Ziel ein- und ausklappbar, Listen einzeilig
+- Dunkles Design als Standard
+- Versionsnummer im Programm
+- Automatische Releases über GitHub
+
+## 3.0.0 – 2026-12-20
+- Betrieb in der Taskleiste, Autostart, Hintergrund-Check, Erinnerung nach 5 Tagen und Fehlerprotokoll
+
+## 1.0.0 – 2026-12-05
+- Erste Version: 1:1-Backup auf NAS oder Laufwerk, inkrementell oder als Vollkopie, mit Papierkorb

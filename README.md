@@ -10,7 +10,19 @@ Schlankes Windows-Backup-Tool (C# / .NET 10, WPF + WPF-UI) für 1:1-Kopien auf e
 - Ausnahmen für Unterordner/Dateien innerhalb der Quellen
 - Lange Pfade (> 260 Zeichen), sauberer Abbruch ohne halbfertige Dateien (Temp-Datei + Rename)
 - Gesperrte Dateien werden übersprungen und am Ende aufgelistet
-- Light/Dark-Theme, alle Einstellungen werden unter `%LOCALAPPDATA%\Programs\BackupTool\settings.json` gespeichert
+- Optional mitsichern: Lesezeichen (Edge, Chrome, Firefox) und Desktop-Hintergrund, gesammelt in `%USERPROFILE%\BackupTool-Sicherung`
+- Betrieb in der Taskleiste, Autostart, Hintergrund-Check und Erinnerung, wenn länger nicht gesichert wurde
+- Protokoll exportieren (Ordner `Protokolle`)
+- Automatische Update-Prüfung mit Aktualisieren per Knopf
+- Helles und dunkles Design
+
+## Installation
+
+`BackupTool.exe` aus dem neuesten Release herunterladen und starten. Das Programm kopiert sich nach
+`%LOCALAPPDATA%\Programs\BackupTool` (dort liegen auch `settings.json` und `Protokolle`) und legt eine
+Startmenü-Verknüpfung an. Die heruntergeladene Datei kann danach gelöscht werden.
+
+Alle Änderungen stehen im [Changelog](CHANGELOG.md).
 
 ## Projektstruktur
 
@@ -33,13 +45,13 @@ dotnet run --project src/BackupTool.App
 ## Einzelne exe erstellen
 
 ```powershell
-dotnet publish src/BackupTool.App -p:PublishProfile=SingleFile
+dotnet publish src/BackupTool.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o artifacts/publish
 ```
 
-Ergebnis: `artifacts/publish/BackupTool.exe` (ca. 61 MB, self-contained für Windows x64 – keine .NET-Installation nötig).
+Ergebnis: `artifacts/publish/BackupTool.exe` (ca. 75 MB, self-contained für Windows x64 – keine .NET-Installation nötig).
 
 ## Getestet
 
-- 118 automatische Tests (Pfad-Mapping, lange Pfade, Papierkorb, Abbruch, gesperrte Dateien, Zeitstempel-Toleranz …)
+- 142 automatische Tests (Pfad-Mapping, lange Pfade, Papierkorb, Abbruch, gesperrte Dateien, Zeitstempel-Toleranz …)
 - Gegen ein echtes NAS per UNC-Pfad: 3.010 Dateien / 1,6 GB, Pfade bis 380 Zeichen, Abbruch mitten in einer großen Datei
   (keine Temp-Reste, alte Version bleibt intakt), Papierkorb mit Namenskollisionen, unveränderter Abgleich in ~1,6 s
