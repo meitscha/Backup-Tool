@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.4.2 – 2026-12-25
+
+### Geändert
+- Die Info-Seite zeigt den Ordner für Lesezeichen und Desktop-Hintergrund allgemein an (ohne das eigene Ziel)
+
 ## 3.4.1 – 2026-12-25
 
 ### Neu

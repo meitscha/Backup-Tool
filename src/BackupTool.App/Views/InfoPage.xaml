@@ -58,7 +58,7 @@
                 <TextBlock Margin="0,14,0,0" FontWeight="SemiBold" Text="Außerdem" />
                 <TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
                            Text="Auf Wunsch sichert es Lesezeichen und Desktop-Hintergrund mit, erinnert dich an fällige Backups und fährt den PC nach der Sicherung herunter." />
-                <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding ExtrasTargetText, Mode=OneWay}" />
+                <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Text="Am Ziel findest du beides hier: Zielpfad\…\C\Users\User\BackupTool-Sicherung" />
                 <TextBlock Margin="0,14,0,0" FontWeight="SemiBold" Text="Updates" />
                 <TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
                            Text="Das Programm sucht selbst nach neuen Versionen und zeigt sie an. Installiert wird nur, wenn du es willst. Achtung: Ein laufendes Backup wird bei der Installation des Updates abgebrochen." />
