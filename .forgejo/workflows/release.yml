@@ -1,0 +1,35 @@
+# Holt bei jedem Versions-Tag die auf GitHub gebaute und unter Windows getestete EXE
+# und legt sie als Release auf diesem Forgejo-Server ab. Gebaut wird hier nichts.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  release:
+    # Nur auf Forgejo ausführen (der Spiegel überträgt diese Datei auch zu GitHub).
+    if: github.server_url != 'https://github.com'
+    runs-on: linux
+    steps:
+      - name: EXE von GitHub holen und Release anlegen
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          work=$(mktemp -d); trap 'rm -rf "$work"' EXIT; cd "$work"
+          url="https://github.com/meitscha/Backup-Tool/releases/download/$GITHUB_REF_NAME/BackupTool.exe"
+
+          # Bis zu 20 Minuten warten, bis GitHub mit dem Bau fertig ist.
+          found=""
+          for i in $(seq 1 40); do
+            if curl -fsSL -o BackupTool.exe "$url"; then found=1; break; fi
+            echo "GitHub ist noch nicht fertig, neuer Versuch in 30 s ($i/40)"; sleep 30
+          done
+          [ -n "$found" ] || { echo "Keine EXE auf GitHub gefunden - dort unter 'Actions' nachsehen."; exit 1; }
+
+          api="$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/releases"
+          id=$(curl -fsS -H "Authorization: token $TOKEN" -H "Content-Type: application/json" \
+            -d "{\"tag_name\":\"$GITHUB_REF_NAME\",\"name\":\"BackupTool $GITHUB_REF_NAME\"}" "$api" | jq -r .id)
+          curl -fsS -H "Authorization: token $TOKEN" -F "attachment=@BackupTool.exe" "$api/$id/assets" > /dev/null
+          echo "Release $GITHUB_REF_NAME angelegt."
