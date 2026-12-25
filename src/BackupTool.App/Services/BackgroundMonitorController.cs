@@ -34,6 +34,9 @@ public sealed class BackgroundMonitorController : IDisposable
         _onReminderDue = onReminderDue;
     }
 
+    /// <summary>Wird gemeldet, sobald das Ziel geprüft wird (vom Hintergrund-Thread).</summary>
+    public Action? ScanStarted { get; init; }
+
     public void Start()
     {
         if (_loopTask is not null)
@@ -76,6 +79,7 @@ public sealed class BackgroundMonitorController : IDisposable
         BackgroundScanResult? scanResult = null;
         if (settings.Sources.Count > 0 && !string.IsNullOrWhiteSpace(settings.TargetPath))
         {
+            ScanStarted?.Invoke();
             try
             {
                 scanResult = await PendingChangesScanner.ScanAsync(

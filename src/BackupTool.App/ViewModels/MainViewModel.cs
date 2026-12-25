@@ -187,6 +187,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 ShowNotice($"{path} liegt bereits in der Quelle {container} und wird ohnehin gesichert.");
                 continue;
             }
+            _settings.RemovedSources.RemoveAll(s => string.Equals(s, path, PathHelper.Comparison));
             Sources.Add(path);
         }
     }
@@ -197,7 +198,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (SelectedSource is { } selected)
         {
             var index = Sources.IndexOf(selected);
+            _settings.RemovedSources.Add(selected);
             Sources.Remove(selected);
+            ShowNotice($"Beim nächsten Backup wandert die Sicherung von {selected} in den Papierkorb am Ziel.");
             SelectedSource = Sources.Count == 0 ? null : Sources[Math.Min(index, Sources.Count - 1)];
         }
     }
@@ -334,11 +337,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             _uiTimer.Stop();
             PumpEngineEvents(drainAll: true);
+            ClearUndeterminedStats(); // nach dem Lauf wird nichts mehr ermittelt
             _observer = null;
             _cts.Dispose();
             _cts = null;
             CancelRequested = false;
             IsRunning = false;
+        }
+
+        if (result.HandledRemovedSources.Count > 0)
+        {
+            _settings.RemovedSources.RemoveAll(result.HandledRemovedSources.Contains);
+            SaveSettings();
         }
 
         if (result.Status is BackupStatus.Success or BackupStatus.CompletedWithErrors)
@@ -410,10 +420,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ProgressPercent = 0;
         IsProgressIndeterminate = true;
         PhaseText = DisplayText.Phase(BackupPhase.Preparing);
-        FilesText = "–";
-        BytesText = "–";
-        SpeedText = "–";
-        EtaText = "–";
+        FilesText = DisplayText.Determining;
+        BytesText = DisplayText.Determining;
+        SpeedText = DisplayText.Determining;
+        EtaText = DisplayText.Determining;
         CurrentItem = "";
         ProgressVisible = true;
     }
@@ -468,6 +478,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string currentItem = "";
 
+    private void ClearUndeterminedStats()
+    {
+        if (FilesText == DisplayText.Determining) FilesText = "–";
+        if (BytesText == DisplayText.Determining) BytesText = "–";
+        if (SpeedText == DisplayText.Determining) SpeedText = "–";
+        if (EtaText == DisplayText.Determining) EtaText = "–";
+    }
+
     private void UpdateProgress(ProgressSnapshot s)
     {
         if (!CancelRequested)
@@ -489,7 +507,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         if (s.Phase == BackupPhase.Copying)
         {
-            SpeedText = s.BytesPerSecond > 0 ? $"{ByteFormatter.Format((long)s.BytesPerSecond)}/s" : "–";
+            SpeedText = s.BytesPerSecond > 0 ? $"{ByteFormatter.Format((long)s.BytesPerSecond)}/s" : DisplayText.Determining;
             EtaText = s.FilesDone >= s.FilesTotal ? "–" : DisplayText.Eta(s.Eta);
         }
         else if (s.Phase == BackupPhase.Finished)
@@ -609,8 +627,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    public void ShowScanStarted()
+    {
+        BackgroundStatusText = "Ziel wird ermittelt …";
+        _neededScanning = true;
+        _ = RefreshTargetSpaceAsync();
+    }
+
     public void UpdateBackgroundStatus(BackgroundScanResult? scan)
     {
+        _neededScanning = false;
         TargetReachable = scan?.TargetReachable;
         _neededBytes = scan is { TargetReachable: true } ? scan.PendingBytes : null;
         _ = RefreshTargetSpaceAsync();

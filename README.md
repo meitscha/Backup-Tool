@@ -7,6 +7,7 @@ Schlankes Windows-Backup-Tool (C# / .NET 10, WPF + WPF-UI) für 1:1-Kopien auf e
 - Vollständiger Quellpfad wird abgebildet: `C:\Users\Name\Desktop` → `<Ziel>\C\Users\Name\Desktop`
 - **Inkrementell** (Größe + Änderungsdatum, ±2 s Toleranz) oder **Vollkopie**
 - Gelöschte Dateien wandern flach in `<Ziel>\_Papierkorb\YYYY-MM-DD_HHMM\` (Namenskollisionen werden hochgezählt, keine automatische Leerung)
+- Entfernte Quellen: ihre Sicherung wandert beim nächsten Backup in den Papierkorb
 - Ausnahmen für Unterordner/Dateien innerhalb der Quellen
 - Lange Pfade (> 260 Zeichen), sauberer Abbruch ohne halbfertige Dateien (Temp-Datei + Rename)
 - Gesperrte Dateien werden übersprungen und am Ende aufgelistet
@@ -53,6 +54,6 @@ Ergebnis: `artifacts/publish/BackupTool.exe` (ca. 75 MB, self-contained für Win
 
 ## Getestet
 
-- 147 automatische Tests (Pfad-Mapping, lange Pfade, Papierkorb, Abbruch, gesperrte Dateien, Zeitstempel-Toleranz …)
+- 152 automatische Tests (Pfad-Mapping, lange Pfade, Papierkorb, Abbruch, gesperrte Dateien, Zeitstempel-Toleranz …)
 - Gegen ein echtes NAS per UNC-Pfad: 3.010 Dateien / 1,6 GB, Pfade bis 380 Zeichen, Abbruch mitten in einer großen Datei
   (keine Temp-Reste, alte Version bleibt intakt), Papierkorb mit Namenskollisionen, unveränderter Abgleich in ~1,6 s

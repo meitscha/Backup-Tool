@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.3.0 – 2026-12-25
+
+### Neu
+- Größe des Papierkorbs am Ziel wird unter dem Ziel angezeigt
+- Solange ein Wert noch nicht feststeht, steht dort „wird ermittelt …“
+
+### Geändert
+- Wird eine Quelle aus der Liste entfernt, wandert ihre Sicherung beim nächsten Backup in den Papierkorb am Ziel
+
 ## 3.2.2 – 2026-12-25
 
 ### Neu

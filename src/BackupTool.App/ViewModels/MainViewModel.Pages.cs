@@ -39,6 +39,7 @@ public sealed partial class MainViewModel
     private bool menuOpen;
 
     private long? _neededBytes;
+    private bool _neededScanning;
     private int _spaceRequest;
 
     /// <summary>Rechts neben „Ziel“: freier und (nach der Prüfung) benötigter Platz.</summary>
@@ -50,6 +51,7 @@ public sealed partial class MainViewModel
 
     private async Task RefreshTargetSpaceAsync(bool delay = false)
     {
+        _trashCts?.Cancel(); // eine noch laufende Zählung ist überholt
         var request = ++_spaceRequest;
         if (delay)
         {
@@ -60,6 +62,10 @@ public sealed partial class MainViewModel
         if (request == _spaceRequest)
         {
             var target = TargetPath;
+            if (!string.IsNullOrWhiteSpace(target) && TargetSpaceText.Length == 0)
+            {
+                TargetSpaceText = $"Frei: {DisplayText.Determining}";
+            }
             try
             {
                 free = await Task.Run(() => DiskSpace.GetFreeBytes(target)).WaitAsync(TimeSpan.FromSeconds(5));
@@ -75,11 +81,53 @@ public sealed partial class MainViewModel
         }
 
         TargetSpaceLow = free is { } f && _neededBytes > f;
-        TargetSpaceText = free is not { } available
+        var text = free is not { } available
             ? ""
-            : _neededBytes is { } needed
-                ? $"Frei: {ByteFormatter.Format(available)} · benötigt: ca. {ByteFormatter.Format(needed)}"
-                : $"Frei: {ByteFormatter.Format(available)}";
+            : _neededScanning
+                ? $"Frei: {ByteFormatter.Format(available)} · benötigt: {DisplayText.Determining}"
+                : _neededBytes is { } needed
+                    ? $"Frei: {ByteFormatter.Format(available)} · benötigt: ca. {ByteFormatter.Format(needed)}"
+                    : $"Frei: {ByteFormatter.Format(available)}";
+        TargetSpaceText = text;
+        TrashSizeText = "";
+        if (text.Length > 0)
+        {
+            await UpdateTrashSizeAsync(request, TargetPath);
+        }
+    }
+
+    private CancellationTokenSource? _trashCts;
+
+    /// <summary>Größe des Papierkorbs, rechtsbündig neben der Platzangabe.</summary>
+    [ObservableProperty]
+    private string trashSizeText = "";
+
+    /// <summary>Zählt den Papierkorb im Hintergrund.</summary>
+    private async Task UpdateTrashSizeAsync(int request, string target)
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        _trashCts = cts;
+        TrashSizeText = $"Papierkorb: {DisplayText.Determining}";
+        long? size = null;
+        try
+        {
+            size = await Task.Run(() => DiskSpace.GetTrashBytes(target, cts.Token), cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Zu langsam oder überholt: ohne Angabe.
+        }
+        finally
+        {
+            if (_trashCts == cts)
+            {
+                _trashCts = null;
+            }
+        }
+        if (request == _spaceRequest)
+        {
+            TrashSizeText = size is { } bytes ? $"Papierkorb: {ByteFormatter.Format(bytes)}" : "";
+        }
     }
 
     /// <summary>Protokoll-Anzeige auf Fehler und Warnungen (z. B. gesperrte Dateien) beschränken.</summary>

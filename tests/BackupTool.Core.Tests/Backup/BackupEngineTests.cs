@@ -10,6 +10,71 @@ public sealed class BackupEngineTests : IDisposable
 
     public void Dispose() => _env.Dispose();
 
+    private BackupOptions WithRemoved(string[] sources, params string[] removed) =>
+        new(sources, [], _env.Target, true) { RemovedSources = removed };
+
+    [Fact]
+    public async Task RemovedSource_IsMovedToRecycleBin()
+    {
+        _env.WriteSource(@"behalten\a.txt", "A", BaseTime);
+        _env.WriteSource(@"weg\sub\b.txt", "B", BaseTime);
+        var keep = _env.SourcePath("behalten");
+        var gone = _env.SourcePath("weg");
+        await BackupTestEnvironment.RunAsync(WithRemoved([keep, gone]));
+
+        var result = await BackupTestEnvironment.RunAsync(WithRemoved([keep], gone));
+
+        Assert.Equal(BackupStatus.Success, result.Status);
+        Assert.False(Directory.Exists(_env.Mapped(gone)));
+        Assert.True(File.Exists(_env.MappedRel(@"behalten\a.txt")));
+        Assert.Contains(_env.TrashFiles(), f => Path.GetFileName(f) == "b.txt");
+        Assert.Equal([gone], result.HandledRemovedSources);
+    }
+
+    [Fact]
+    public async Task RemovedSource_InsideAnotherSource_Stays()
+    {
+        _env.WriteSource(@"sub\b.txt", "B", BaseTime);
+        await BackupTestEnvironment.RunAsync(_env.Options());
+
+        var result = await BackupTestEnvironment.RunAsync(WithRemoved([_env.Source], _env.SourcePath("sub")));
+
+        Assert.True(File.Exists(_env.MappedRel(@"sub\b.txt")));
+        Assert.Empty(_env.TrashFiles());
+        Assert.Single(result.HandledRemovedSources);
+    }
+
+    [Fact]
+    public async Task RemovedSource_ContainingCurrentSource_KeepsThatPart()
+    {
+        _env.WriteSource(@"alt\neu\bleibt.txt", "B", BaseTime);
+        _env.WriteSource(@"alt\weg.txt", "W", BaseTime);
+        var parent = _env.SourcePath("alt");
+        var child = _env.SourcePath(@"alt\neu");
+        await BackupTestEnvironment.RunAsync(WithRemoved([parent]));
+
+        var result = await BackupTestEnvironment.RunAsync(WithRemoved([child], parent));
+
+        Assert.Equal(BackupStatus.Success, result.Status);
+        Assert.True(File.Exists(_env.MappedRel(@"alt\neu\bleibt.txt")));
+        Assert.False(File.Exists(_env.MappedRel(@"alt\weg.txt")));
+        Assert.Contains(_env.TrashFiles(), f => Path.GetFileName(f) == "weg.txt");
+    }
+
+    [Fact]
+    public async Task RemovedSource_SingleFile_IsMovedToRecycleBin()
+    {
+        var keep = _env.WriteSource(@"x\a.txt", "A", BaseTime);
+        var gone = _env.WriteSource(@"y\b.txt", "B", BaseTime);
+        await BackupTestEnvironment.RunAsync(WithRemoved([keep, gone]));
+
+        await BackupTestEnvironment.RunAsync(WithRemoved([keep], gone));
+
+        Assert.False(File.Exists(_env.Mapped(gone)));
+        Assert.False(Directory.Exists(Path.GetDirectoryName(_env.Mapped(gone))));
+        Assert.Contains(_env.TrashFiles(), f => Path.GetFileName(f) == "b.txt");
+    }
+
     [Fact]
     public async Task FirstRun_CopiesEverything_MirroringFullSourcePath()
     {

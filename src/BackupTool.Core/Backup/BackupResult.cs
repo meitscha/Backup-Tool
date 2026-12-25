@@ -54,6 +54,9 @@ public sealed class BackupResult
     public long UnchangedFiles { get; init; }
     public long TrashedFiles { get; init; }
 
+    /// <summary>Entfernte Quellen, die erledigt sind und nicht erneut geprüft werden müssen.</summary>
+    public IReadOnlyList<string> HandledRemovedSources { get; init; } = [];
+
     /// <summary>Dateien, die zwischen Analyse und Kopieren lokal verschwunden sind (nur Hinweis, kein Fehler).</summary>
     public long VanishedFiles { get; init; }
 

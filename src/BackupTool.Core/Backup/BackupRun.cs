@@ -22,6 +22,8 @@ internal sealed class BackupRun
     private readonly ConcurrentQueue<BackupFailure> _failures = new();
     private readonly DateTime _startLocal;
 
+    private readonly List<string> _handledRemovedSources = [];
+
     private string? _fatalError;
     private int _reportingProgress;
     private long _copiedFiles;
@@ -61,6 +63,7 @@ internal sealed class BackupRun
                 Log(LogKind.Warning, $"Der Platz am Ziel reicht möglicherweise nicht: frei {ByteFormatter.Format(free)}, benötigt bis zu {ByteFormatter.Format(_tracker.BytesTotal)}.");
             }
             recycleBin = new RecycleBin(target, _startLocal);
+            PurgeRemovedSources(roots, target, recycleBin);
             Clean(plans, recycleBin);
             await CopyAsync(plans).ConfigureAwait(false);
             status = _failures.IsEmpty ? BackupStatus.Success : BackupStatus.CompletedWithErrors;
@@ -102,6 +105,7 @@ internal sealed class BackupRun
             UnchangedFiles = _unchangedFiles,
             TrashedFiles = _trashedFiles,
             VanishedFiles = _vanishedFiles,
+            HandledRemovedSources = [.. _handledRemovedSources],
             CreatedDirectories = _createdDirectories,
             RemovedDirectories = _removedDirectories,
             TrashFolder = recycleBin is { MovedCount: > 0 } ? recycleBin.FolderPath : null,
@@ -295,6 +299,85 @@ internal sealed class BackupRun
     }
 
     // ------------------------------------------------------------------ 3. Aufräumen
+
+    /// <summary>Verschiebt die Sicherung von Quellen, die aus der Liste entfernt wurden, in den Papierkorb.</summary>
+    private void PurgeRemovedSources(List<string> roots, string target, RecycleBin recycleBin)
+    {
+        _tracker.SetPhase(BackupPhase.Cleaning);
+
+        foreach (var entry in _options.RemovedSources)
+        {
+            Token.ThrowIfCancellationRequested();
+
+            // Liegt sie in einer anderen Quelle, wird sie weiterhin gesichert.
+            if (!PathHelper.TryNormalize(entry, out var removed)
+                || roots.Any(root => PathHelper.IsSameOrChildOf(removed, root)))
+            {
+                _handledRemovedSources.Add(entry);
+                continue;
+            }
+
+            var mapped = PathMapper.MapToTarget(removed, target);
+            try
+            {
+                if (Path.Exists(mapped))
+                {
+                    Purge(removed, mapped, roots, recycleBin);
+                    RemoveEmptyParents(mapped, target);
+                }
+                _handledRemovedSources.Add(entry);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (Win32Errors.IsFatal(Win32Errors.FromException(ex)))
+                {
+                    throw new FatalBackupException($"Verbindung zum Ziel verloren: {ex.Message}");
+                }
+                // Bleibt vorgemerkt und wird beim nächsten Lauf erneut versucht.
+                AddFailure(mapped, FailureKind.TrashFailed, $"Entfernte Quelle konnte nicht in den Papierkorb verschoben werden: {ex.Message}");
+            }
+        }
+    }
+
+    /// <summary>Verschiebt <paramref name="mapped"/>, lässt dabei aber darin liegende aktuelle Quellen stehen.</summary>
+    private void Purge(string source, string mapped, List<string> roots, RecycleBin recycleBin)
+    {
+        Token.ThrowIfCancellationRequested();
+        if (roots.Any(root => PathHelper.IsSameOrChildOf(source, root)))
+        {
+            return;
+        }
+
+        if (Directory.Exists(mapped) && roots.Any(root => PathHelper.IsSameOrChildOf(root, source)))
+        {
+            foreach (var child in Directory.GetFileSystemEntries(mapped))
+            {
+                var name = Path.GetFileName(child);
+                Purge(PathHelper.Combine(source, name), child, roots, recycleBin);
+            }
+            return;
+        }
+
+        _tracker.CurrentItem = mapped;
+        var destination = recycleBin.Move(mapped);
+        Interlocked.Increment(ref _trashedFiles);
+        Log(LogKind.Trashed, $"Quelle entfernt – in Papierkorb verschoben: {mapped} → {Path.GetFileName(destination)}", mapped);
+    }
+
+    /// <summary>Entfernt leer gewordene Ordner oberhalb, höchstens bis zum Ziel.</summary>
+    private static void RemoveEmptyParents(string path, string target)
+    {
+        var parent = Path.GetDirectoryName(path);
+        while (parent is not null
+            && PathHelper.IsSameOrChildOf(parent, target)
+            && !string.Equals(parent, target, PathHelper.Comparison)
+            && Directory.Exists(parent)
+            && !Directory.EnumerateFileSystemEntries(parent).Any())
+        {
+            Directory.Delete(parent, recursive: false);
+            parent = Path.GetDirectoryName(parent);
+        }
+    }
 
     private void Clean(List<RootPlan> plans, RecycleBin recycleBin)
     {

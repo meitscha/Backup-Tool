@@ -94,7 +94,10 @@ public partial class App : System.Windows.Application, IDisposable
                     viewModel.UpdateBackgroundStatus(scan);
                     _trayIcon?.UpdateTooltip(viewModel.FormatTrayTooltip(scan));
                 }),
-                onReminderDue: (days, scan) => Dispatcher.BeginInvoke(() => ShowReminderPopup(window, viewModel, days, scan)));
+                onReminderDue: (days, scan) => Dispatcher.BeginInvoke(() => ShowReminderPopup(window, viewModel, days, scan)))
+            {
+                ScanStarted = () => Dispatcher.BeginInvoke(viewModel.ShowScanStarted),
+            };
             _monitor.Start();
 
             // Bei jedem Start prüfen; danach alle 5 Minuten nachsehen, ob die 6 Stunden um sind (hält auch Standby aus).

@@ -439,21 +439,28 @@
                             <ui:Button Grid.Column="1" Margin="8,0,0,0" Content="Durchsuchen" Icon="{ui:SymbolIcon FolderOpen24}"
                                        Command="{Binding BrowseTargetCommand}" VerticalAlignment="Stretch" />
                         </Grid>
-                        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding TargetSpaceText}">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding TargetSpaceText}" Value="">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding TargetSpaceLow}" Value="True">
-                                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-                                            <Setter Property="FontWeight" Value="SemiBold" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" TextWrapping="Wrap" Text="{Binding TargetSpaceText}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding TargetSpaceText}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding TargetSpaceLow}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Grid.Column="1" Margin="12,0,0,0" HorizontalAlignment="Right" Text="{Binding TrashSizeText}" Style="{StaticResource Caption}" />
+                        </Grid>
                         </StackPanel>
                     </StackPanel>
                 </Border>

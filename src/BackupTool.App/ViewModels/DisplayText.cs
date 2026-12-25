@@ -5,11 +5,14 @@ namespace BackupTool.App.ViewModels;
 /// <summary>Deutsche Anzeigetexte.</summary>
 internal static class DisplayText
 {
+    /// <summary>Platzhalter, solange ein Wert noch nicht feststeht.</summary>
+    public const string Determining = "wird ermittelt …";
+
     public static string Eta(TimeSpan? eta)
     {
         if (eta is null)
         {
-            return "wird berechnet …";
+            return Determining;
         }
         var value = eta.Value;
         if (value < TimeSpan.FromMinutes(1))

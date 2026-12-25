@@ -22,6 +22,12 @@ public sealed class AppSettings
     /// <summary>Ausgeschlossene Unterordner oder Dateien innerhalb der Quellen (absolute Pfade).</summary>
     public List<string> Exclusions { get; set; } = [];
 
+    /// <summary>
+    /// Aus der Liste entfernte Quellen, deren Sicherung am Ziel beim nächsten Lauf
+    /// in den Papierkorb verschoben werden soll.
+    /// </summary>
+    public List<string> RemovedSources { get; set; } = [];
+
     /// <summary>Zielordner, z. B. <c>Z:\Backup</c> oder <c>\\192.168.1.10\Backup</c>.</summary>
     public string TargetPath { get; set; } = "";
 
@@ -71,6 +77,7 @@ public sealed class AppSettings
     {
         Sources = CleanList(Sources);
         Exclusions = CleanList(Exclusions);
+        RemovedSources = CleanList(RemovedSources);
         TargetPath = (TargetPath ?? "").Trim();
         if (!Enum.IsDefined(Theme))
         {

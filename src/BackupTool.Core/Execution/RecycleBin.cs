@@ -27,7 +27,7 @@ internal sealed class RecycleBin
 
     public int MovedCount { get; private set; }
 
-    /// <summary>Verschiebt eine Datei vom Ziel in den Papierkorb und gibt den neuen Pfad zurück.</summary>
+    /// <summary>Verschiebt eine Datei oder einen ganzen Ordner vom Ziel in den Papierkorb und gibt den neuen Pfad zurück.</summary>
     /// <exception cref="IOException">Verschieben fehlgeschlagen; die Datei bleibt dann unverändert liegen.</exception>
     public string Move(string targetFilePath)
     {
@@ -41,7 +41,14 @@ internal sealed class RecycleBin
 
             var destination = ReserveName(Path.GetFileName(targetFilePath));
             // Liegt auf derselben Freigabe → reines Umbenennen, kein Kopieren.
-            File.Move(targetFilePath, destination, overwrite: false);
+            if (Directory.Exists(targetFilePath))
+            {
+                Directory.Move(targetFilePath, destination);
+            }
+            else
+            {
+                File.Move(targetFilePath, destination, overwrite: false);
+            }
             MovedCount++;
             return destination;
         }
@@ -51,7 +58,7 @@ internal sealed class RecycleBin
     {
         var candidate = fileName;
         var counter = 0;
-        while (_usedNames.Contains(candidate) || File.Exists(PathHelper.Combine(FolderPath, candidate)))
+        while (_usedNames.Contains(candidate) || Path.Exists(PathHelper.Combine(FolderPath, candidate)))
         {
             counter++;
             candidate = NumberedName(fileName, counter);
