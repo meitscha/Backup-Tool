@@ -1,0 +1,42 @@
+<UserControl x:Class="BackupTool.App.Views.InfoPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <StackPanel MaxWidth="640" HorizontalAlignment="Left" MinWidth="640">
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+            <ui:Button Icon="{ui:SymbolIcon ArrowLeft24}" Command="{Binding ShowPageCommand}" CommandParameter="Main"
+                       ToolTip="Zurück" AutomationProperties.Name="Zurück" Margin="0,0,12,0" />
+            <TextBlock Text="Info" FontSize="28" FontWeight="SemiBold" />
+        </StackPanel>
+
+        <ui:Card HorizontalContentAlignment="Stretch">
+            <StackPanel>
+                <TextBlock Text="BackupTool" FontSize="18" FontWeight="SemiBold" />
+                <TextBlock Margin="0,8,0,0" TextWrapping="Wrap"
+                           Text="1:1-Kopie auf NAS oder Laufwerk, inkrementell. Dateien bleiben am Ziel direkt lesbar." />
+                <ui:Button Margin="0,16,0,0" HorizontalAlignment="Left" MinWidth="180" Content="{Binding VersionText, Mode=OneWay}"
+                           Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding CheckForUpdateCommand}"
+                           ToolTip="Klicken, um nach Updates zu suchen" />
+                <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding UpdateStatus}"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <ui:Button Margin="0,10,0,0" HorizontalAlignment="Left" Content="Jetzt aktualisieren" Appearance="Primary"
+                           Command="{Binding InstallUpdateCommand}">
+                    <ui:Button.Style>
+                        <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding UpdateAvailable}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ui:Button.Style>
+                </ui:Button>
+                <ui:Button Margin="0,20,0,0" HorizontalAlignment="Left" MinWidth="240" Content="https://meitscha.at/"
+                           Icon="{ui:SymbolIcon Globe24}" Command="{Binding OpenHomepageCommand}" />
+                <TextBlock Margin="0,8,0,0" FontSize="12" Text="© 2026 meitscha"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </ui:Card>
+    </StackPanel>
+</UserControl>

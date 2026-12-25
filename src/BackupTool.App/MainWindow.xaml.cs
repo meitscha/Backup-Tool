@@ -18,9 +18,6 @@ public partial class MainWindow : FluentWindow
         DataContext = viewModel;
         InitializeComponent();
 
-        // Versionsnummer aus Directory.Build.props in Titelleiste und Taskleiste anzeigen.
-        var version = typeof(MainWindow).Assembly.GetName().Version;
-        Title = AppTitleBar.Title = $"BackupTool v{version?.ToString(3)}";
 
         viewModel.LogAppended += (_, _) => ScrollLogToEnd();
         viewModel.RunFinished += (_, _) =>

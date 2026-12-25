@@ -20,11 +20,11 @@ jobs:
           work=$(mktemp -d); trap 'rm -rf "$work"' EXIT; cd "$work"
           url="https://github.com/meitscha/Backup-Tool/releases/download/$GITHUB_REF_NAME/BackupTool.exe"
 
-          # Bis zu 20 Minuten warten, bis GitHub mit dem Bau fertig ist.
+          # Bis zu 1 Stunde warten, bis GitHub mit dem Bau fertig ist.
           found=""
-          for i in $(seq 1 40); do
+          for i in $(seq 1 120); do
             if curl -fsSL -o BackupTool.exe "$url"; then found=1; break; fi
-            echo "GitHub ist noch nicht fertig, neuer Versuch in 30 s ($i/40)"; sleep 30
+            echo "GitHub ist noch nicht fertig, neuer Versuch in 30 s ($i/120)"; sleep 30
           done
           [ -n "$found" ] || { echo "Keine EXE auf GitHub gefunden - dort unter 'Actions' nachsehen."; exit 1; }
 

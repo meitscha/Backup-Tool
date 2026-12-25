@@ -15,6 +15,7 @@ public partial class App : System.Windows.Application, IDisposable
     private TrayIconService? _trayIcon;
     private BackgroundMonitorController? _monitor;
     private ReminderPopupWindow? _activePopup;
+    private DispatcherTimer? _updateTimer;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -24,6 +25,7 @@ public partial class App : System.Windows.Application, IDisposable
         var dev = DevOptions.Parse(e.Args);
         if (dev.ScreenshotPath is null)
         {
+            SelfInstaller.WaitForPredecessor(e.Args);
             _singleInstance = SingleInstanceService.TryAcquire();
             if (!_singleInstance.IsPrimary)
             {
@@ -33,6 +35,13 @@ public partial class App : System.Windows.Application, IDisposable
                 Shutdown();
                 return;
             }
+
+            if (SelfInstaller.IsPublished && !SelfInstaller.IsInstalledCopy && TryMoveToInstallFolder(e.Args))
+            {
+                Shutdown();
+                return;
+            }
+            PrepareHomeFolder();
         }
 
         var store = new SettingsStore(dev.SettingsPath);
@@ -81,6 +90,15 @@ public partial class App : System.Windows.Application, IDisposable
                 }),
                 onReminderDue: (days, scan) => Dispatcher.BeginInvoke(() => ShowReminderPopup(window, viewModel, days, scan)));
             _monitor.Start();
+
+            // Alle 5 Minuten nachsehen, ob die 6 Stunden um sind (hält auch Standby aus).
+            _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+            _updateTimer.Tick += async (_, _) =>
+            {
+                _updateTimer.Interval = TimeSpan.FromMinutes(5);
+                await viewModel.CheckForUpdateIfDueAsync();
+            };
+            _updateTimer.Start();
         }
 
 #if DEBUG
@@ -89,6 +107,45 @@ public partial class App : System.Windows.Application, IDisposable
             _ = DevTools.ScreenshotRunner.RunAsync(window, viewModel, dev);
         }
 #endif
+    }
+
+    /// <summary>Kopiert sich nach AppData und startet von dort; bei Fehlern läuft diese EXE weiter.</summary>
+    private bool TryMoveToInstallFolder(string[] args)
+    {
+        try
+        {
+            SelfInstaller.Install();
+            _singleInstance?.Dispose();
+            _singleInstance = null;
+            SelfInstaller.StartInstalled(args);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            System.Windows.MessageBox.Show(
+                $"BackupTool konnte sich nicht installieren und läuft von hier weiter:\n\n{ex.Message}",
+                "BackupTool", MessageBoxButton.OK, MessageBoxImage.Warning);
+            _singleInstance ??= SingleInstanceService.TryAcquire();
+            return false;
+        }
+    }
+
+    private static void PrepareHomeFolder()
+    {
+        try
+        {
+            AppPaths.MigrateSettings(AppPaths.LegacySettingsPath, AppPaths.SettingsPath);
+            if (SelfInstaller.IsInstalledCopy)
+            {
+                SelfInstaller.FinishInstallation();
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException
+                                      or System.Reflection.TargetInvocationException or System.Runtime.InteropServices.COMException)
+        {
+            System.Windows.MessageBox.Show($"Einrichtung unvollständig:\n\n{ex.Message}", "BackupTool",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private void ShowReminderPopup(MainWindow window, MainViewModel viewModel, int daysSinceBackup, BackgroundScanResult? scan)
@@ -133,6 +190,7 @@ public partial class App : System.Windows.Application, IDisposable
 
     public void Dispose()
     {
+        _updateTimer?.Stop();
         _monitor?.Dispose();
         _monitor = null;
         _trayIcon?.Dispose();

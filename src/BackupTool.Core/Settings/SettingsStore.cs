@@ -10,7 +10,7 @@ public sealed record SettingsLoadResult(AppSettings Settings, string? Warning);
 
 /// <summary>
 /// Lädt und speichert <see cref="AppSettings"/> als JSON,
-/// standardmäßig unter <c>%APPDATA%\BackupTool\settings.json</c>.
+/// standardmäßig im Ordner aus <see cref="AppPaths"/>.
 /// </summary>
 public sealed class SettingsStore
 {
@@ -28,10 +28,7 @@ public sealed class SettingsStore
         FilePath = filePath ?? DefaultFilePath;
     }
 
-    public static string DefaultFilePath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "BackupTool",
-        "settings.json");
+    public static string DefaultFilePath => AppPaths.SettingsPath;
 
     public string FilePath { get; }
 

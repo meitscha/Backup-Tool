@@ -1,0 +1,37 @@
+<UserControl x:Class="BackupTool.App.Views.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <StackPanel MaxWidth="640" HorizontalAlignment="Left" MinWidth="640">
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+            <ui:Button Icon="{ui:SymbolIcon ArrowLeft24}" Command="{Binding ShowPageCommand}" CommandParameter="Main"
+                       ToolTip="Zurück" AutomationProperties.Name="Zurück" Margin="0,0,12,0" />
+            <TextBlock Text="Einstellungen" FontSize="28" FontWeight="SemiBold" />
+        </StackPanel>
+
+        <ui:Card Margin="0,0,0,12" HorizontalContentAlignment="Stretch">
+            <StackPanel>
+                <TextBlock Text="Programm" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10" />
+                <CheckBox IsChecked="{Binding MinimizeToTray}" Content="Beim Minimieren in die Taskleiste ausblenden" />
+                <CheckBox Margin="0,10,0,0" IsChecked="{Binding AutostartEnabled}" Content="Mit Windows starten (Autostart)" />
+            </StackPanel>
+        </ui:Card>
+
+        <ui:Card Margin="0,0,0,12" HorizontalContentAlignment="Stretch">
+            <StackPanel>
+                <TextBlock Text="Darstellung" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10" />
+                <ui:ToggleSwitch IsChecked="{Binding IsDarkTheme}" Content="Dunkles Design" />
+            </StackPanel>
+        </ui:Card>
+
+        <ui:Card HorizontalContentAlignment="Stretch">
+            <StackPanel IsEnabled="{Binding IsIdle}">
+                <TextBlock Text="Backup" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10" />
+                <CheckBox IsChecked="{Binding Incremental}" Content="Nur geänderte Dateien kopieren (Inkrementell)" />
+                <TextBlock Margin="28,2,0,0" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Text="An: Vergleich über Größe und Änderungsdatum, nur neue und geänderte Dateien. Aus: Vollkopie, alle Dateien werden neu kopiert und am Ziel überschrieben." />
+            </StackPanel>
+        </ui:Card>
+    </StackPanel>
+</UserControl>

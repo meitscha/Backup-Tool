@@ -282,6 +282,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         nameof(AddSourceFoldersCommand), nameof(AddSourceFilesCommand), nameof(RemoveSourceCommand),
         nameof(AddExclusionFoldersCommand), nameof(AddExclusionFilesCommand), nameof(RemoveExclusionCommand),
         nameof(BrowseTargetCommand))]
+    [NotifyCanExecuteChangedFor(nameof(InstallUpdateCommand))]
     private bool isRunning;
 
     [ObservableProperty]
@@ -295,7 +296,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool autoScroll = true;
 
-    private bool CanStart() => !IsRunning && Sources.Count > 0 && !string.IsNullOrWhiteSpace(TargetPath);
+    private bool CanStart() => !IsRunning && !IsUpdating && Sources.Count > 0 && !string.IsNullOrWhiteSpace(TargetPath);
 
     [RelayCommand(CanExecute = nameof(CanStart))]
     private async Task StartAsync()
@@ -349,16 +350,22 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ClearLog() => Log.Clear();
 
+    private static string CreateLogsDirectory()
+    {
+        Directory.CreateDirectory(BackupTool.Core.AppPaths.LogsDirectory);
+        return BackupTool.Core.AppPaths.LogsDirectory;
+    }
+
     private bool CanExportLog() => Log.Count > 0;
 
-    /// <summary>Speichert das angezeigte Protokoll als Textdatei (Vorschlag: Ordner des Programms).</summary>
+    /// <summary>Speichert das angezeigte Protokoll als Textdatei (Vorschlag: Ordner „Protokolle“).</summary>
     [RelayCommand(CanExecute = nameof(CanExportLog))]
     private void ExportLog()
     {
         // Kopie ziehen: während der Dialog offen ist, kann ein laufendes Backup weiter protokollieren.
         var entries = Log.ToList();
         var path = _dialogs.PickSaveTextFile(
-            "Protokoll exportieren", AppContext.BaseDirectory, $"Protokoll_{DateTime.Now:yyyy-MM-dd_HH-mm}.txt");
+            "Protokoll exportieren", CreateLogsDirectory(), $"Protokoll_{DateTime.Now:yyyy-MM-dd_HH-mm}.txt");
         if (path is null)
         {
             return;

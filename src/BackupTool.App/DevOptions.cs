@@ -19,6 +19,8 @@ internal sealed class DevOptions
     public double MidShotAfterSeconds { get; private set; } = 5;
     public double? CancelAfterSeconds { get; private set; }
     public string? ReportPath { get; private set; }
+    public string? Page { get; private set; }
+    public bool FakeUpdate { get; private set; }
 
 #pragma warning disable CS0649 // Im Release-Build werden die Entwickler-Schalter nie gesetzt.
     private AppTheme? _theme;
@@ -48,6 +50,8 @@ internal sealed class DevOptions
                 case "--midshot-after": options.MidShotAfterSeconds = double.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
                 case "--cancel-after": options.CancelAfterSeconds = double.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
                 case "--report": options.ReportPath = Next(); break;
+                case "--page": options.Page = Next(); break;
+                case "--fake-update": options.FakeUpdate = true; break;
             }
         }
         if (options.ScreenshotPath is not null)

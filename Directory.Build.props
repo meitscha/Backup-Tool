@@ -9,7 +9,7 @@
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <!-- CA1305: Meldungen sollen bewusst im Gebietsschema des Benutzers formatiert werden -->
     <NoWarn>$(NoWarn);CA1305</NoWarn>
-    <Version>3.1.2</Version>
+    <Version>3.2.0</Version>
     <Company>BackupTool</Company>
     <Product>BackupTool</Product>
     <Copyright>© 2026 meitscha</Copyright>

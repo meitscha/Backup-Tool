@@ -71,6 +71,15 @@ internal static class ScreenshotRunner
                 await Task.Delay(600);
             }
 
+            if (options.FakeUpdate)
+            {
+                viewModel.ShowUpdate(new BackupTool.Core.Updates.UpdateInfo(new Version(9, 9, 9), new Uri("https://example.invalid"), 0, null));
+            }
+            if (options.Page is not null)
+            {
+                viewModel.ShowPageCommand.Execute(options.Page);
+                await Task.Delay(600);
+            }
             await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
             Render(window, options.ScreenshotPath!);
 

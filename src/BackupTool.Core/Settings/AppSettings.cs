@@ -42,6 +42,12 @@ public sealed class AppSettings
     /// <summary>Erinnerungs-Pop-up bis zu diesem Zeitpunkt (UTC) pausieren.</summary>
     public DateTimeOffset? ReminderSnoozedUntilUtc { get; set; }
 
+    /// <summary>Letzte erfolgreiche Suche nach Updates (UTC).</summary>
+    public DateTimeOffset? LastUpdateCheckUtc { get; set; }
+
+    /// <summary>Zuletzt gefundene neuere Version; dann wird beim Start sofort erneut geprüft.</summary>
+    public string? AvailableVersion { get; set; }
+
     /// <summary>Nach wie vielen Tagen ohne Sicherung erinnert wird.</summary>
     public int ReminderDays { get; set; } = 5;
 
