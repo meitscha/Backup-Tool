@@ -20,6 +20,7 @@ public partial class MainWindow : FluentWindow
 
 
         viewModel.LogAppended += (_, _) => ScrollLogToEnd();
+        viewModel.ShutdownCountdownStarted += (_, _) => RestoreFromTray();
         viewModel.RunFinished += (_, _) =>
         {
             if (_closeAfterRun)

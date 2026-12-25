@@ -7,7 +7,7 @@
                  xmlns:core="clr-namespace:BackupTool.Core.Backup;assembly=BackupTool.Core"
                  Title="BackupTool"
                  Width="1200" Height="820"
-                 MinWidth="1000" MinHeight="660"
+                 MinWidth="1080" MinHeight="660"
                  WindowStartupLocation="CenterScreen"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica"
@@ -303,7 +303,7 @@
 
         <Grid Grid.Row="2" Margin="24,0,24,24" Visibility="{Binding IsMainPage, Converter={StaticResource BoolToVisibility}}">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="440" />
+                <ColumnDefinition Width="520" />
                 <ColumnDefinition Width="16" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
@@ -430,14 +430,18 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <ui:TextBox Grid.Column="0"
                                         Text="{Binding TargetPath, UpdateSourceTrigger=PropertyChanged}"
                                         PlaceholderText="z. B. Z:\Backup oder \\192.168.1.10\Backup"
                                         Icon="{ui:SymbolIcon Server24}"
                                         ToolTip="Netzlaufwerk (Z:\…) oder UNC-Pfad (\\Server\Freigabe\…)" />
-                            <ui:Button Grid.Column="1" Margin="8,0,0,0" Content="Durchsuchen" Icon="{ui:SymbolIcon FolderOpen24}"
+                            <ui:Button Grid.Column="1" Margin="8,0,0,0" Padding="10,5" Content="Durchsuchen"
                                        Command="{Binding BrowseTargetCommand}" VerticalAlignment="Stretch" />
+                            <ui:Button Grid.Column="2" Margin="8,0,0,0" Icon="{ui:SymbolIcon Open24}"
+                                       Command="{Binding OpenTargetCommand}" VerticalAlignment="Stretch"
+                                       ToolTip="Ziel im Explorer öffnen" AutomationProperties.Name="Ziel im Explorer öffnen" />
                         </Grid>
                         <Grid Margin="0,8,0,0">
                             <Grid.ColumnDefinitions>
@@ -496,6 +500,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <!-- Fortschritt -->
@@ -676,6 +681,29 @@
                             </TextBlock>
                         </Grid>
                     </DockPanel>
+                </Border>
+
+                <!-- Danach herunterfahren (auf Höhe von Start/Abbrechen) -->
+                <Border Grid.Row="4" Margin="0,12,0,0" Height="42" Padding="16,0" Style="{StaticResource Card}">
+                    <Grid>
+                        <DockPanel Visibility="{Binding ShowShutdownChoice, Converter={StaticResource BoolToVisibility}}">
+                            <ComboBox DockPanel.Dock="Right" MinWidth="200" VerticalAlignment="Center"
+                                      SelectedIndex="{Binding ShutdownMode}" IsEnabled="{Binding ShutdownAfterBackup}"
+                                      AutomationProperties.Name="Wann herunterfahren">
+                                <ComboBoxItem Content="nur bei Erfolg" />
+                                <ComboBoxItem Content="auch bei Fehlern" />
+                                <ComboBoxItem Content="immer (auch bei Fehlschlag)" />
+                            </ComboBox>
+                            <CheckBox VerticalAlignment="Center" Content="Danach PC herunterfahren"
+                                      IsChecked="{Binding ShutdownAfterBackup}" />
+                        </DockPanel>
+                        <DockPanel Visibility="{Binding ShutdownPending, Converter={StaticResource BoolToVisibility}}">
+                            <ui:Button DockPanel.Dock="Right" Appearance="Primary" VerticalAlignment="Center"
+                                       Content="Herunterfahren abbrechen" Command="{Binding CancelShutdownCommand}" />
+                            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding ShutdownText}" />
+                        </DockPanel>
+                    </Grid>
                 </Border>
             </Grid>
         </Grid>

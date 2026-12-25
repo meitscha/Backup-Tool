@@ -6,12 +6,13 @@ using BackupTool.Core.Settings;
 namespace BackupTool.App.Services;
 
 /// <summary>
-/// Führt nach dem Start-Puffer (5 Minuten) regelmäßige Hintergrund-Checks durch:
+/// Führt beim Start und danach regelmäßig Hintergrund-Checks durch:
 /// Ziel-Erreichbarkeit, anstehende Änderungen und die 5-Tage-Backup-Erinnerung.
 /// </summary>
 public sealed class BackgroundMonitorController : IDisposable
 {
-    public static readonly TimeSpan StartupBuffer = TimeSpan.FromMinutes(5);
+    /// <summary>Ist das Ziel beim Start noch nicht erreichbar: so bald wird erneut geprüft.</summary>
+    public static readonly TimeSpan StartupRetry = TimeSpan.FromMinutes(5);
 
     private readonly Func<AppSettings> _getSettings;
     private readonly Func<bool> _isBackupRunning;
@@ -52,12 +53,17 @@ public sealed class BackgroundMonitorController : IDisposable
     {
         try
         {
-            // Nach Windows-Start / App-Start erst 5 Minuten warten, bis Netzwerk/NAS bereit sind.
-            await Task.Delay(StartupBuffer, ct).ConfigureAwait(false);
+            // Gleich beim Start prüfen. Direkt nach dem Windows-Start sind Netzwerk/NAS
+            // oft noch nicht bereit: dann nach kurzer Zeit erneut, erst dann ggf. erinnern.
+            var first = await CheckOnceAsync(remindOnlyIfReachable: true, ct).ConfigureAwait(false);
+            var wait = first is { TargetReachable: false }
+                ? StartupRetry
+                : TimeSpan.FromMinutes(Math.Max(5, _getSettings().BackgroundScanIntervalMinutes));
+            await Task.Delay(wait, ct).ConfigureAwait(false);
 
             while (!ct.IsCancellationRequested)
             {
-                await CheckOnceAsync(ct).ConfigureAwait(false);
+                await CheckOnceAsync(ct: ct).ConfigureAwait(false);
 
                 var intervalMinutes = Math.Max(5, _getSettings().BackgroundScanIntervalMinutes);
                 await Task.Delay(TimeSpan.FromMinutes(intervalMinutes), ct).ConfigureAwait(false);
@@ -68,7 +74,7 @@ public sealed class BackgroundMonitorController : IDisposable
         }
     }
 
-    public async Task<BackgroundScanResult?> CheckOnceAsync(CancellationToken ct = default)
+    public async Task<BackgroundScanResult?> CheckOnceAsync(bool remindOnlyIfReachable = false, CancellationToken ct = default)
     {
         var settings = _getSettings();
         if (_isBackupRunning())
@@ -101,6 +107,7 @@ public sealed class BackgroundMonitorController : IDisposable
 
         var now = DateTimeOffset.UtcNow;
         if (!_reminderShownThisSession
+            && !(remindOnlyIfReachable && scanResult is { TargetReachable: false })
             && BackupReminderPolicy.ShouldRemind(now, settings.LastBackupUtc, settings.ReminderSnoozedUntilUtc, settings.ReminderDays)
             && settings.LastBackupUtc is { } lastBackup)
         {

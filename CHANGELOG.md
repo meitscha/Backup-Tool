@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.4.0 – 2026-12-25
+
+### Neu
+- „Danach PC herunterfahren“ (unter dem Protokoll), wahlweise nur bei Erfolg, auch bei Fehlern oder immer; mit 60 Sekunden Countdown zum Abbrechen
+- Knopf beim Ziel, der den Sicherungsordner im Explorer öffnet
+- Linke Spalte (Quellen, Ausnahmen, Ziel) ist breiter
+
+### Geändert
+- Änderungen und Ziel werden gleich beim Programmstart geprüft (statt erst nach 5 Minuten), oben steht dabei „Änderungen werden ermittelt …“; ist es dann noch nicht erreichbar, folgt nach 5 Minuten ein neuer Versuch
+
 ## 3.3.0 – 2026-12-25
 
 ### Neu

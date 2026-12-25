@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net.Http;
 using BackupTool.App.Services;
 using BackupTool.Core;
+using BackupTool.Core.Backup;
 using BackupTool.Core.Updates;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -97,6 +98,112 @@ public sealed partial class MainViewModel
     }
 
     private CancellationTokenSource? _trashCts;
+
+    // ------------------------------------------------------------------ Herunterfahren
+
+    private const int ShutdownDelaySeconds = 60;
+    private CancellationTokenSource? _shutdownCts;
+
+    /// <summary>Wird bewusst nicht gespeichert: gilt nur, solange das Programm läuft.</summary>
+    [ObservableProperty]
+    private bool shutdownAfterBackup;
+
+    /// <summary>0 = nur bei Erfolg, 1 = auch bei Fehlern, 2 = auch bei Fehlschlag.</summary>
+    [ObservableProperty]
+    private int shutdownMode;
+
+    /// <summary>Nach einem Abbruch durch den Benutzer wird nie heruntergefahren.</summary>
+    private bool ShouldShutdown(BackupStatus status) => ShutdownAfterBackup && status switch
+    {
+        BackupStatus.Success => true,
+        BackupStatus.CompletedWithErrors => ShutdownMode >= 1,
+        BackupStatus.Failed => ShutdownMode == 2,
+        _ => false,
+    };
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowShutdownChoice))]
+    private bool shutdownPending;
+
+    public bool ShowShutdownChoice => !ShutdownPending;
+
+    [ObservableProperty]
+    private string shutdownText = "";
+
+    /// <summary>Der Countdown läuft: das Fenster soll sichtbar werden.</summary>
+    public event EventHandler? ShutdownCountdownStarted;
+
+    partial void OnShutdownAfterBackupChanged(bool value)
+    {
+        if (!value)
+        {
+            CancelShutdown();
+        }
+    }
+
+    [RelayCommand]
+    private void CancelShutdown() => _shutdownCts?.Cancel();
+
+    private async Task CountdownAndShutdownAsync()
+    {
+        CancelShutdown();
+        using var cts = new CancellationTokenSource();
+        _shutdownCts = cts;
+        ShutdownPending = true;
+        ShutdownCountdownStarted?.Invoke(this, EventArgs.Empty);
+        try
+        {
+            for (var seconds = ShutdownDelaySeconds; seconds > 0; seconds--)
+            {
+                ShutdownText = $"PC fährt in {seconds} Sekunden herunter.";
+                await Task.Delay(TimeSpan.FromSeconds(1), cts.Token);
+            }
+
+            // Ohne /f: Programme mit ungespeicherten Änderungen können das Herunterfahren aufhalten.
+            Process.Start(new ProcessStartInfo("shutdown.exe", "/s /t 0") { UseShellExecute = false, CreateNoWindow = true });
+        }
+        catch (OperationCanceledException)
+        {
+            // Vom Benutzer abgebrochen.
+        }
+        finally
+        {
+            if (_shutdownCts == cts)
+            {
+                _shutdownCts = null;
+                ShutdownPending = false;
+            }
+        }
+    }
+
+    private bool CanOpenTarget() => !string.IsNullOrWhiteSpace(TargetPath);
+
+    /// <summary>Öffnet das Ziel im Explorer (z. B. um den Papierkorb selbst zu leeren).</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenTarget))]
+    private async Task OpenTargetAsync()
+    {
+        var target = TargetPath.Trim();
+        var reachable = false;
+        try
+        {
+            reachable = await Task.Run(() => Path.IsPathFullyQualified(target) && Directory.Exists(target))
+                .WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        catch (TimeoutException)
+        {
+            // NAS antwortet nicht.
+        }
+
+        if (reachable)
+        {
+            // Der Ordner existiert (oben geprüft): die Shell öffnet ihn im Explorer.
+            Process.Start(new ProcessStartInfo(Path.TrimEndingDirectorySeparator(target) + Path.DirectorySeparatorChar) { UseShellExecute = true });
+        }
+        else
+        {
+            ShowNotice($"Das Ziel {target} ist gerade nicht erreichbar.");
+        }
+    }
 
     /// <summary>Größe des Papierkorbs, rechtsbündig neben der Platzangabe.</summary>
     [ObservableProperty]

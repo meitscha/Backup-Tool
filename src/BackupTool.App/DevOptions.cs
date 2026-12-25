@@ -23,6 +23,7 @@ internal sealed class DevOptions
     public bool FakeUpdate { get; private set; }
     public bool FakeStatus { get; private set; }
     public bool FakeLog { get; private set; }
+    public string? FakeRun { get; private set; }
 
 #pragma warning disable CS0649 // Im Release-Build werden die Entwickler-Schalter nie gesetzt.
     private AppTheme? _theme;
@@ -56,6 +57,7 @@ internal sealed class DevOptions
                 case "--fake-update": options.FakeUpdate = true; break;
                 case "--fake-status": options.FakeStatus = true; break;
                 case "--fake-log": options.FakeLog = true; break;
+                case "--fake-run": options.FakeRun = Next(); break;
             }
         }
         if (options.ScreenshotPath is not null)

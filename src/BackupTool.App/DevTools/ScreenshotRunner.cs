@@ -81,6 +81,27 @@ internal static class ScreenshotRunner
                 viewModel.ShowErrorsOnly = true;
                 await Task.Delay(300);
             }
+            if (options.FakeRun is { } fakeRun)
+            {
+                // Beispielwerte wie während eines Laufs, "determining" = noch nichts bekannt.
+                var unknown = fakeRun == "determining";
+                viewModel.PhaseText = unknown ? "Analysiere Quellen und Ziel …" : "Kopiere Dateien …";
+                viewModel.ProgressPercent = unknown ? 0 : 63;
+                viewModel.FilesText = unknown ? DisplayText.Determining : "128.450 / 204.318";
+                viewModel.BytesText = unknown ? DisplayText.Determining : "148,6 GB / 236,4 GB";
+                viewModel.SpeedText = unknown ? DisplayText.Determining : "112,4 MB/s";
+                viewModel.EtaText = unknown ? DisplayText.Determining : "ca. 1 Std 12 Min";
+                if (fakeRun == "shutdown")
+                {
+                    // Nur Anzeige, es wird nichts heruntergefahren.
+                    viewModel.ShutdownAfterBackup = true;
+                    viewModel.PhaseText = "Fertig";
+                    viewModel.ProgressPercent = 100;
+                    viewModel.ShutdownText = "PC fährt in 60 Sekunden herunter.";
+                    viewModel.ShutdownPending = true;
+                }
+                await Task.Delay(300);
+            }
             if (options.FakeStatus)
             {
                 viewModel.UpdateBackgroundStatus(new BackupTool.Core.Monitoring.BackgroundScanResult(true, null, 132, 48_000_000, 0));

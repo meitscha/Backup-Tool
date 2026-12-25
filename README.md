@@ -8,6 +8,7 @@ Schlankes Windows-Backup-Tool (C# / .NET 10, WPF + WPF-UI) für 1:1-Kopien auf e
 - **Inkrementell** (Größe + Änderungsdatum, ±2 s Toleranz) oder **Vollkopie**
 - Gelöschte Dateien wandern flach in `<Ziel>\_Papierkorb\YYYY-MM-DD_HHMM\` (Namenskollisionen werden hochgezählt, keine automatische Leerung)
 - Entfernte Quellen: ihre Sicherung wandert beim nächsten Backup in den Papierkorb
+- Auf Wunsch PC nach der Sicherung herunterfahren (nur bei Erfolg, auch bei Fehlern oder immer), 60 Sekunden zum Abbrechen
 - Ausnahmen für Unterordner/Dateien innerhalb der Quellen
 - Lange Pfade (> 260 Zeichen), sauberer Abbruch ohne halbfertige Dateien (Temp-Datei + Rename)
 - Gesperrte Dateien werden übersprungen und am Ende aufgelistet

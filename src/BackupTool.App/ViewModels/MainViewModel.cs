@@ -74,7 +74,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private string? selectedExclusion;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StartCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(OpenTargetCommand))]
     private string targetPath;
 
     [ObservableProperty]
@@ -93,7 +93,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private string lastBackupText = "Noch kein Backup";
 
     [ObservableProperty]
-    private string backgroundStatusText = "Ziel wird in 5 Min. geprüft";
+    private string backgroundStatusText = "Änderungen werden ermittelt …";
 
     /// <summary>null = noch nicht geprüft.</summary>
     [ObservableProperty]
@@ -318,6 +318,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanStart))]
     private async Task StartAsync()
     {
+        CancelShutdown();
         SaveSettings();
         ResetForRun();
 
@@ -363,6 +364,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _ = RefreshTargetSpaceAsync();
         ShowSummary(result);
         RunFinished?.Invoke(this, EventArgs.Empty);
+
+        if (ShouldShutdown(result.Status))
+        {
+            _ = CountdownAndShutdownAsync();
+        }
     }
 
     private bool CanCancel() => IsRunning && !CancelRequested;
@@ -629,7 +635,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public void ShowScanStarted()
     {
-        BackgroundStatusText = "Ziel wird ermittelt …";
+        BackgroundStatusText = "Änderungen werden ermittelt …";
         _neededScanning = true;
         _ = RefreshTargetSpaceAsync();
     }
