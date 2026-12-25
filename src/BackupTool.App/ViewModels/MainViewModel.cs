@@ -92,7 +92,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private string lastBackupText = "Noch kein Backup";
 
     [ObservableProperty]
-    private string backgroundStatusText = "Hintergrund-Check wartet (5 Min. Startpuffer)";
+    private string backgroundStatusText = "Ziel wird in 5 Min. geprüft";
+
+    /// <summary>null = noch nicht geprüft.</summary>
+    [ObservableProperty]
+    private bool? targetReachable;
+
+    /// <summary>Anzahl offener Änderungen; leer, solange nichts bekannt ist.</summary>
+    [ObservableProperty]
+    private string pendingText = "";
 
     [ObservableProperty]
     private bool noticeOpen;
@@ -312,7 +320,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         BackupResult result;
         try
         {
-            result = await _engine.RunAsync(BackupOptions.FromSettings(_settings), _observer, _cts.Token);
+            var options = BackupOptions.FromSettings(_settings);
+            options = options with { Sources = SourcesWithExtras() };
+            result = await _engine.RunAsync(options, _observer, _cts.Token);
         }
         finally
         {
@@ -564,7 +574,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public AppSettings GetSettingsSnapshot() => new AppSettings
     {
         SchemaVersion = _settings.SchemaVersion,
-        Sources = [.. Sources],
+        Sources = SourcesWithExtras(),
         Exclusions = [.. Exclusions],
         TargetPath = TargetPath,
         Incremental = Incremental,
@@ -593,17 +603,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public void UpdateBackgroundStatus(BackgroundScanResult? scan)
     {
+        TargetReachable = scan?.TargetReachable;
         if (scan is null)
         {
-            BackgroundStatusText = "Hintergrund-Check: keine Quelle/Ziel konfiguriert";
+            BackgroundStatusText = "Keine Quelle oder kein Ziel eingestellt";
+            PendingText = "";
             return;
         }
 
-        BackgroundStatusText = scan.TargetReachable
-            ? scan.PendingFiles == 0
-                ? "Ziel erreichbar • Alles aktuell"
-                : $"Ziel erreichbar • {scan.PendingFiles:N0} neue/geänderte Datei(en) ({ByteFormatter.Format(scan.PendingBytes)})"
-            : "Ziel nicht erreichbar";
+        BackgroundStatusText = scan.TargetReachable ? "Ziel erreichbar" : "Ziel nicht erreichbar";
+        PendingText = !scan.TargetReachable
+            ? ""
+            : scan.PendingFiles == 0
+                ? "Alles aktuell"
+                : $"{scan.PendingFiles:N0} neue/geänderte Datei(en) · {ByteFormatter.Format(scan.PendingBytes)}";
     }
 
     public string FormatTrayTooltip(BackgroundScanResult? scan)

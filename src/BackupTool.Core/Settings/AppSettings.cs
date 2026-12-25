@@ -36,6 +36,12 @@ public sealed class AppSettings
     /// <summary>BackupTool automatisch mit Windows starten (minimiert in die Taskleiste).</summary>
     public bool AutostartEnabled { get; set; }
 
+    /// <summary>Browser, deren Lesezeichen mitgesichert werden.</summary>
+    public Browsers BookmarkBrowsers { get; set; }
+
+    /// <summary>Die Windows-Kopie des Desktop-Hintergrunds mitsichern.</summary>
+    public bool BackupWallpaper { get; set; }
+
     /// <summary>Zeitpunkt der letzten erfolgreichen Sicherung (UTC).</summary>
     public DateTimeOffset? LastBackupUtc { get; set; }
 

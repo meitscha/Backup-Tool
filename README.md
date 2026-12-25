@@ -10,7 +10,7 @@ Schlankes Windows-Backup-Tool (C# / .NET 10, WPF + WPF-UI) für 1:1-Kopien auf e
 - Ausnahmen für Unterordner/Dateien innerhalb der Quellen
 - Lange Pfade (> 260 Zeichen), sauberer Abbruch ohne halbfertige Dateien (Temp-Datei + Rename)
 - Gesperrte Dateien werden übersprungen und am Ende aufgelistet
-- Light/Dark-Theme, alle Einstellungen werden unter `%APPDATA%\BackupTool\settings.json` gespeichert
+- Light/Dark-Theme, alle Einstellungen werden unter `%LOCALAPPDATA%\Programs\BackupTool\settings.json` gespeichert
 
 ## Projektstruktur
 

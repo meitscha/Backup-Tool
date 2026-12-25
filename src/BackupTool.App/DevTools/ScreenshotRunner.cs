@@ -71,6 +71,11 @@ internal static class ScreenshotRunner
                 await Task.Delay(600);
             }
 
+            if (options.FakeStatus)
+            {
+                viewModel.UpdateBackgroundStatus(new BackupTool.Core.Monitoring.BackgroundScanResult(true, null, 132, 48_000_000, 0));
+                await Task.Delay(300);
+            }
             if (options.FakeUpdate)
             {
                 viewModel.ShowUpdate(new BackupTool.Core.Updates.UpdateInfo(new Version(9, 9, 9), new Uri("https://example.invalid"), 0, null));

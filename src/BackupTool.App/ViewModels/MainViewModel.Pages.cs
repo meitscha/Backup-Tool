@@ -38,6 +38,61 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private bool menuOpen;
 
+    public bool BookmarkEdge
+    {
+        get => _settings.BookmarkBrowsers.HasFlag(Browsers.Edge);
+        set => SetBookmarks(Browsers.Edge, value);
+    }
+
+    public bool BookmarkChrome
+    {
+        get => _settings.BookmarkBrowsers.HasFlag(Browsers.Chrome);
+        set => SetBookmarks(Browsers.Chrome, value);
+    }
+
+    public bool BookmarkFirefox
+    {
+        get => _settings.BookmarkBrowsers.HasFlag(Browsers.Firefox);
+        set => SetBookmarks(Browsers.Firefox, value);
+    }
+
+    public static bool EdgeFound => BrowserBookmarks.Find(Browsers.Edge).Count > 0;
+
+    public static bool ChromeFound => BrowserBookmarks.Find(Browsers.Chrome).Count > 0;
+
+    public static bool FirefoxFound => BrowserBookmarks.Find(Browsers.Firefox).Count > 0;
+
+    public bool BackupWallpaper
+    {
+        get => _settings.BackupWallpaper;
+        set
+        {
+            _settings.BackupWallpaper = value;
+            SaveSettings();
+        }
+    }
+
+    public static bool WallpaperFound => DesktopWallpaper.Find().Count > 0;
+
+    private void SetBookmarks(Browsers browser, bool on)
+    {
+        _settings.BookmarkBrowsers = on ? _settings.BookmarkBrowsers | browser : _settings.BookmarkBrowsers & ~browser;
+        SaveSettings();
+    }
+
+    public static string ExtrasHint => $"Alles Angehakte wird in {ExtrasFolder.DefaultPath} gesammelt und von dort mitgesichert.";
+
+    /// <summary>Gewählte Quellen plus der Sammelordner mit allem, was zusätzlich angehakt ist.</summary>
+    private List<string> SourcesWithExtras()
+    {
+        var extras = ExtrasFolder.Update(_settings.BookmarkBrowsers, _settings.BackupWallpaper);
+        if (extras.Failed.Count > 0)
+        {
+            ShowNotice($"Nicht alles konnte gesammelt werden: {string.Join(", ", extras.Failed)}");
+        }
+        return [.. Sources, .. extras.Sources];
+    }
+
     [ObservableProperty]
     private bool updateAvailable;
 

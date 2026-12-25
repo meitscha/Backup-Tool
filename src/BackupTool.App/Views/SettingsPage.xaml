@@ -24,13 +24,42 @@
             </StackPanel>
         </ui:Card>
 
-        <ui:Card HorizontalContentAlignment="Stretch">
+        <ui:Card Margin="0,0,0,12" HorizontalContentAlignment="Stretch">
             <StackPanel IsEnabled="{Binding IsIdle}">
                 <TextBlock Text="Backup" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10" />
                 <CheckBox IsChecked="{Binding Incremental}" Content="Nur geänderte Dateien kopieren (Inkrementell)" />
                 <TextBlock Margin="28,2,0,0" FontSize="12" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                            Text="An: Vergleich über Größe und Änderungsdatum, nur neue und geänderte Dateien. Aus: Vollkopie, alle Dateien werden neu kopiert und am Ziel überschrieben." />
+            </StackPanel>
+        </ui:Card>
+
+        <ui:Card HorizontalContentAlignment="Stretch">
+            <StackPanel IsEnabled="{Binding IsIdle}">
+                <TextBlock Text="Was soll mitgesichert werden?" FontSize="15" FontWeight="SemiBold" />
+                <TextBlock Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Text="{Binding ExtrasHint, Mode=OneWay}" />
+
+                <TextBlock Text="Lesezeichen" FontWeight="SemiBold" Margin="0,14,0,6" />
+                <WrapPanel>
+                    <CheckBox Margin="0,0,24,0" Content="Edge" IsChecked="{Binding BookmarkEdge}"
+                              IsEnabled="{Binding EdgeFound, Mode=OneWay}" />
+                    <CheckBox Margin="0,0,24,0" Content="Chrome" IsChecked="{Binding BookmarkChrome}"
+                              IsEnabled="{Binding ChromeFound, Mode=OneWay}" />
+                    <CheckBox Content="Firefox" IsChecked="{Binding BookmarkFirefox}"
+                              IsEnabled="{Binding FirefoxFound, Mode=OneWay}" />
+                </WrapPanel>
+                <TextBlock Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Text="Nur die Lesezeichen, keine Passwörter und kein Verlauf. Ausgegraut = auf diesem PC nicht gefunden." />
+
+                <TextBlock Text="Desktop-Hintergrund" FontWeight="SemiBold" Margin="0,16,0,6" />
+                <CheckBox Content="Aktuelles Hintergrundbild" IsChecked="{Binding BackupWallpaper}"
+                          IsEnabled="{Binding WallpaperFound, Mode=OneWay}" />
+                <TextBlock Margin="28,2,0,0" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Text="Gesichert wird die Kopie von Windows, nicht das Originalbild." />
             </StackPanel>
         </ui:Card>
     </StackPanel>
