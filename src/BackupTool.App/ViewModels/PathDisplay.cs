@@ -37,13 +37,6 @@ internal static class PathDisplay
         }
         return $"{head}\\…\\{tail}";
     }
-
-    public static string FolderName(string path)
-    {
-        var trimmed = path.TrimEnd('\\');
-        var name = Path.GetFileName(trimmed);
-        return string.IsNullOrEmpty(name) ? path : name;
-    }
 }
 
 /// <summary>Log-Text mit gekürztem Pfad.</summary>
@@ -66,13 +59,13 @@ public sealed class LogMessageConverter : IValueConverter
         throw new NotSupportedException();
 }
 
-/// <summary>Letztes Segment eines Pfads ("Desktop") für die Quellen-/Ausnahmenliste.</summary>
-public sealed class FolderNameConverter : IValueConverter
+/// <summary>Pfad für die Quellen-/Ausnahmenliste: lange Pfade in der Mitte gekürzt, der Ordnername bleibt sichtbar.</summary>
+public sealed class ShortPathConverter : IValueConverter
 {
-    public static FolderNameConverter Instance { get; } = new();
+    public static ShortPathConverter Instance { get; } = new();
 
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
-        value is string path ? PathDisplay.FolderName(path) : "";
+        value is string path ? PathDisplay.Shorten(path, 56) : "";
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();

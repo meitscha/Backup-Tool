@@ -1,0 +1,43 @@
+# Baut bei jedem Versions-Tag (z. B. v3.1.0) die EXE und legt ein GitHub-Release an.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # Nur auf GitHub ausführen (Forgejo liest diesen Ordner ebenfalls).
+    if: github.server_url == 'https://github.com'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Tag und Versionsnummer vergleichen
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          if ("v$version" -ne $env:GITHUB_REF_NAME) {
+            throw "Tag $env:GITHUB_REF_NAME passt nicht zur Version $version in Directory.Build.props"
+          }
+
+      - name: Tests
+        run: dotnet test BackupTool.slnx -c Release
+
+      - name: EXE bauen
+        run: >
+          dotnet publish src/BackupTool.App -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -o artifacts/publish
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" artifacts/publish/BackupTool.exe --title "BackupTool ${{ github.ref_name }}" --generate-notes

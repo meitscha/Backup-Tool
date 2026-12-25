@@ -37,6 +37,20 @@ internal static class DisplayText
         _ => "Fertig",
     };
 
+    /// <summary>Eine Zeile der exportierten Protokoll-Textdatei.</summary>
+    public static string LogLine(LogEntry entry)
+    {
+        var kind = entry.Kind switch
+        {
+            LogKind.Copied => "Kopiert",
+            LogKind.Trashed => "Papierkorb",
+            LogKind.Warning => "Warnung",
+            LogKind.Error => "Fehler",
+            _ => "Info",
+        };
+        return $"{entry.Time:dd.MM.yyyy HH:mm:ss}  {kind,-10}  {entry.Message}";
+    }
+
     public static string FailureKind(FailureKind kind) => kind switch
     {
         Core.Backup.FailureKind.Locked => "Gesperrt",

@@ -26,7 +26,7 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Empty(result.Settings.Exclusions);
         Assert.Equal("", result.Settings.TargetPath);
         Assert.True(result.Settings.Incremental);
-        Assert.Equal(AppTheme.Light, result.Settings.Theme);
+        Assert.Equal(AppTheme.Dark, result.Settings.Theme);
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public sealed class SettingsStoreTests : IDisposable
         var result = new SettingsStore(FilePath).Load();
 
         Assert.Null(result.Warning);
-        Assert.Equal(AppTheme.Light, result.Settings.Theme);
+        Assert.Equal(AppTheme.Dark, result.Settings.Theme);
         Assert.Equal([@"C:\Daten"], result.Settings.Sources);
         Assert.False(result.Settings.Incremental);
     }

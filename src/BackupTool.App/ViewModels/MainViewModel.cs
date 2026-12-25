@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.Text;
 using System.Diagnostics;
 using System.Windows.Threading;
 using BackupTool.App.Services;
@@ -44,6 +45,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         Sources.CollectionChanged += OnListChanged;
         Exclusions.CollectionChanged += OnListChanged;
+        Log.CollectionChanged += (_, _) => ExportLogCommand.NotifyCanExecuteChanged();
 
         _uiTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(100) };
         _uiTimer.Tick += (_, _) => PumpEngineEvents();
@@ -346,6 +348,32 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void ClearLog() => Log.Clear();
+
+    private bool CanExportLog() => Log.Count > 0;
+
+    /// <summary>Speichert das angezeigte Protokoll als Textdatei (Vorschlag: Ordner des Programms).</summary>
+    [RelayCommand(CanExecute = nameof(CanExportLog))]
+    private void ExportLog()
+    {
+        // Kopie ziehen: während der Dialog offen ist, kann ein laufendes Backup weiter protokollieren.
+        var entries = Log.ToList();
+        var path = _dialogs.PickSaveTextFile(
+            "Protokoll exportieren", AppContext.BaseDirectory, $"Protokoll_{DateTime.Now:yyyy-MM-dd_HH-mm}.txt");
+        if (path is null)
+        {
+            return;
+        }
+
+        try
+        {
+            File.WriteAllLines(path, entries.Select(DisplayText.LogLine), Encoding.UTF8);
+            ShowNotice($"Protokoll gespeichert: {path}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ShowNotice($"Protokoll konnte nicht gespeichert werden: {ex.Message}");
+        }
+    }
 
     private void ResetForRun()
     {

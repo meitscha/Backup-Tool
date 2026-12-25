@@ -28,7 +28,7 @@ public sealed class AppSettings
     /// <summary>true = nur neue/geänderte Dateien kopieren; false = Vollkopie.</summary>
     public bool Incremental { get; set; } = true;
 
-    public AppTheme Theme { get; set; } = AppTheme.Light;
+    public AppTheme Theme { get; set; } = AppTheme.Dark;
 
     /// <summary>Fenster beim Minimieren in den Infobereich (Taskleiste) ausblenden.</summary>
     public bool MinimizeToTray { get; set; } = true;
@@ -59,7 +59,7 @@ public sealed class AppSettings
         TargetPath = (TargetPath ?? "").Trim();
         if (!Enum.IsDefined(Theme))
         {
-            Theme = AppTheme.Light;
+            Theme = AppTheme.Dark;
         }
         if (ReminderDays < 1)
         {

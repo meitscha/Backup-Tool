@@ -18,6 +18,10 @@ public partial class MainWindow : FluentWindow
         DataContext = viewModel;
         InitializeComponent();
 
+        // Versionsnummer aus Directory.Build.props in Titelleiste und Taskleiste anzeigen.
+        var version = typeof(MainWindow).Assembly.GetName().Version;
+        Title = AppTitleBar.Title = $"BackupTool v{version?.ToString(3)}";
+
         viewModel.LogAppended += (_, _) => ScrollLogToEnd();
         viewModel.RunFinished += (_, _) =>
         {
@@ -87,6 +91,27 @@ public partial class MainWindow : FluentWindow
     {
         _viewModel.Dispose();
         base.OnClosed(e);
+    }
+
+    // ------------------------------------------------------------------ Karten ein-/ausklappen
+
+    /// <summary>Eingeklappte Karten geben ihren Platz frei, damit die anderen mehr Höhe bekommen.</summary>
+    private void FoldHeader_Changed(object sender, RoutedEventArgs e)
+    {
+        // Kann schon während des Ladens feuern, bevor beide Überschriften existieren.
+        if (SourcesToggle is null || ExclusionsToggle is null)
+        {
+            return;
+        }
+
+        SetRow(SourcesRow, SourcesToggle.IsChecked == true, 120);
+        SetRow(ExclusionsRow, ExclusionsToggle.IsChecked == true, 110);
+
+        static void SetRow(System.Windows.Controls.RowDefinition row, bool expanded, double minHeight)
+        {
+            row.Height = expanded ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+            row.MinHeight = expanded ? minHeight : 0;
+        }
     }
 
     // ------------------------------------------------------------------ Drag & Drop, Entf-Taste

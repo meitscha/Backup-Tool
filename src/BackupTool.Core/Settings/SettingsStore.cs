@@ -20,7 +20,7 @@ public sealed class SettingsStore
         PropertyNameCaseInsensitive = true,
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
-        Converters = { new TolerantEnumConverter<AppTheme>(AppTheme.Light) },
+        Converters = { new TolerantEnumConverter<AppTheme>(AppTheme.Dark) },
     };
 
     public SettingsStore(string? filePath = null)
