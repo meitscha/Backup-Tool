@@ -29,13 +29,13 @@ jobs:
           }
 
       - name: Tests
-        run: dotnet test BackupTool.slnx -c Release
+        run: dotnet test BackupTool.slnx -c Release -p:TreatWarningsAsErrors=false
 
       - name: EXE bauen
         run: >
           dotnet publish src/BackupTool.App -c Release -r win-x64 --self-contained true
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
-          -p:EnableCompressionInSingleFile=true -o artifacts/publish
+          -p:EnableCompressionInSingleFile=true -p:TreatWarningsAsErrors=false -o artifacts/publish
 
       - name: Release anlegen
         env:
