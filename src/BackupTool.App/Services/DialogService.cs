@@ -9,6 +9,9 @@ public interface IDialogService
     IReadOnlyList<string> PickFiles(string title, string? initialDirectory);
 
     string? PickSaveTextFile(string title, string? initialDirectory, string fileName);
+
+    /// <summary>Rückfrage mit Bestätigen/Abbrechen; true nur bei ausdrücklicher Bestätigung.</summary>
+    Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText = "Abbrechen");
 }
 
 /// <summary>Native Windows-Dialoge (unterstützen auch Netzwerkpfade und lange Pfade).</summary>
@@ -48,6 +51,18 @@ internal sealed class DialogService : IDialogService
             InitialDirectory = ExistingOrNull(initialDirectory),
         };
         return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+
+    public async Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText = "Abbrechen")
+    {
+        var box = new Wpf.Ui.Controls.MessageBox
+        {
+            Title = title,
+            Content = message,
+            PrimaryButtonText = confirmText,
+            CloseButtonText = cancelText,
+        };
+        return await box.ShowDialogAsync() == Wpf.Ui.Controls.MessageBoxResult.Primary;
     }
 
     private static string? ExistingOrNull(string? directory) =>

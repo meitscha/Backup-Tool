@@ -55,6 +55,11 @@ internal sealed class BackupRun
         {
             var (roots, exclusions, target) = await PrepareAsync().ConfigureAwait(false);
             var plans = await AnalyzeAsync(roots, exclusions, target).ConfigureAwait(false);
+            if (DiskSpace.GetFreeBytes(target) is { } free && _tracker.BytesTotal > free)
+            {
+                // Nur warnen: überschriebene Dateien geben Platz frei, der Wert ist eine Obergrenze.
+                Log(LogKind.Warning, $"Der Platz am Ziel reicht möglicherweise nicht: frei {ByteFormatter.Format(free)}, benötigt bis zu {ByteFormatter.Format(_tracker.BytesTotal)}.");
+            }
             recycleBin = new RecycleBin(target, _startLocal);
             Clean(plans, recycleBin);
             await CopyAsync(plans).ConfigureAwait(false);

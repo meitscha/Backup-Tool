@@ -12,7 +12,8 @@ Schlankes Windows-Backup-Tool (C# / .NET 10, WPF + WPF-UI) für 1:1-Kopien auf e
 - Gesperrte Dateien werden übersprungen und am Ende aufgelistet
 - Optional mitsichern: Lesezeichen (Edge, Chrome, Firefox) und Desktop-Hintergrund, gesammelt in `%USERPROFILE%\BackupTool-Sicherung`
 - Betrieb in der Taskleiste, Autostart, Hintergrund-Check und Erinnerung, wenn länger nicht gesichert wurde
-- Protokoll exportieren (Ordner `Protokolle`)
+- Freier und benötigter Platz am Ziel
+- Protokoll filtern (nur Fehler) und exportieren (Ordner `Protokolle`)
 - Automatische Update-Prüfung mit Aktualisieren per Knopf
 - Helles und dunkles Design
 
@@ -52,6 +53,6 @@ Ergebnis: `artifacts/publish/BackupTool.exe` (ca. 75 MB, self-contained für Win
 
 ## Getestet
 
-- 142 automatische Tests (Pfad-Mapping, lange Pfade, Papierkorb, Abbruch, gesperrte Dateien, Zeitstempel-Toleranz …)
+- 147 automatische Tests (Pfad-Mapping, lange Pfade, Papierkorb, Abbruch, gesperrte Dateien, Zeitstempel-Toleranz …)
 - Gegen ein echtes NAS per UNC-Pfad: 3.010 Dateien / 1,6 GB, Pfade bis 380 Zeichen, Abbruch mitten in einer großen Datei
   (keine Temp-Reste, alte Version bleibt intakt), Papierkorb mit Namenskollisionen, unveränderter Abgleich in ~1,6 s

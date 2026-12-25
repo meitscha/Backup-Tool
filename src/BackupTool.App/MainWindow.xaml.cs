@@ -31,15 +31,16 @@ public partial class MainWindow : FluentWindow
 
     private void ScrollLogToEnd()
     {
-        if (!_viewModel.AutoScroll || _viewModel.Log.Count == 0)
+        if (!_viewModel.AutoScroll || LogList.Items.Count == 0)
         {
             return;
         }
         Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
         {
-            if (_viewModel.Log.Count > 0)
+            // Letzter sichtbarer Eintrag (beim Filtern nicht unbedingt der letzte im Protokoll).
+            if (LogList.Items.Count > 0)
             {
-                LogList.ScrollIntoView(_viewModel.Log[^1]);
+                LogList.ScrollIntoView(LogList.Items[^1]);
             }
         });
     }

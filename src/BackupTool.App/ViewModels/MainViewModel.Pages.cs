@@ -38,6 +38,62 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private bool menuOpen;
 
+    private long? _neededBytes;
+    private int _spaceRequest;
+
+    /// <summary>Rechts neben „Ziel“: freier und (nach der Prüfung) benötigter Platz.</summary>
+    [ObservableProperty]
+    private string targetSpaceText = "";
+
+    [ObservableProperty]
+    private bool targetSpaceLow;
+
+    private async Task RefreshTargetSpaceAsync(bool delay = false)
+    {
+        var request = ++_spaceRequest;
+        if (delay)
+        {
+            await Task.Delay(600); // nicht bei jedem getippten Zeichen aufs Netzwerk
+        }
+
+        long? free = null;
+        if (request == _spaceRequest)
+        {
+            var target = TargetPath;
+            try
+            {
+                free = await Task.Run(() => DiskSpace.GetFreeBytes(target)).WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            catch (TimeoutException)
+            {
+                // Ziel antwortet nicht: keine Angabe.
+            }
+        }
+        if (request != _spaceRequest)
+        {
+            return;
+        }
+
+        TargetSpaceLow = free is { } f && _neededBytes > f;
+        TargetSpaceText = free is not { } available
+            ? ""
+            : _neededBytes is { } needed
+                ? $"Frei: {ByteFormatter.Format(available)} · benötigt: ca. {ByteFormatter.Format(needed)}"
+                : $"Frei: {ByteFormatter.Format(available)}";
+    }
+
+    /// <summary>Protokoll-Anzeige auf Fehler und Warnungen (z. B. gesperrte Dateien) beschränken.</summary>
+    [ObservableProperty]
+    private bool showErrorsOnly;
+
+    partial void OnShowErrorsOnlyChanged(bool value) =>
+        System.Windows.Data.CollectionViewSource.GetDefaultView(Log).Filter = value
+            ? item => item is BackupTool.Core.Backup.LogEntry
+            {
+                Kind: BackupTool.Core.Backup.LogKind.Error or BackupTool.Core.Backup.LogKind.Warning,
+            }
+            : null;
+
     public bool BookmarkEdge
     {
         get => _settings.BookmarkBrowsers.HasFlag(Browsers.Edge);
@@ -94,7 +150,21 @@ public sealed partial class MainViewModel
     }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HeaderVersionText))]
     private bool updateAvailable;
+
+    /// <summary>Kopfzeile: Version und ob es eine neuere gibt.</summary>
+    public string HeaderVersionText
+    {
+        get
+        {
+            if (UpdateAvailable || (Version.TryParse(_settings.AvailableVersion, out var known) && known > AppVersion))
+            {
+                return $"{VersionText} · Neue Version verfügbar";
+            }
+            return _settings.LastUpdateCheckUtc is null ? VersionText : $"{VersionText} · aktuell";
+        }
+    }
 
     [ObservableProperty]
     private bool updateBannerOpen;
@@ -108,6 +178,32 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(InstallUpdateCommand))]
     private bool isUpdating;
+
+    /// <summary>Einmalig nach einer Desktop-Verknüpfung fragen, falls noch keine auf die installierte EXE zeigt.</summary>
+    public async Task OfferDesktopShortcutAsync()
+    {
+        if (_settings.DesktopShortcutAsked || !SelfInstaller.IsInstalledCopy || AppPaths.IsOverridden)
+        {
+            return;
+        }
+
+        try
+        {
+            if (!SelfInstaller.HasDesktopShortcut()
+                && await _dialogs.ConfirmAsync("Desktop-Verknüpfung",
+                    "Soll eine Verknüpfung auf dem Desktop angelegt werden?", "Ja, anlegen", "Nein"))
+            {
+                SelfInstaller.CreateDesktopShortcut();
+            }
+            _settings.DesktopShortcutAsked = true;
+            SaveSettings();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+                                      or System.Reflection.TargetInvocationException or System.Runtime.InteropServices.COMException)
+        {
+            ShowNotice($"Desktop-Verknüpfung nicht möglich: {ex.Message}");
+        }
+    }
 
     [RelayCommand]
     private void ShowPage(string target)
@@ -153,6 +249,7 @@ public sealed partial class MainViewModel
             _settings.LastUpdateCheckUtc = DateTimeOffset.UtcNow;
             _settings.AvailableVersion = _update?.Version.ToString();
             SaveSettings();
+            OnPropertyChanged(nameof(HeaderVersionText));
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException
                                       or InvalidOperationException or KeyNotFoundException)
@@ -178,7 +275,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void PostponeUpdate() => UpdateBannerOpen = false;
 
-    private bool CanInstallUpdate() => _update is not null && !IsRunning && !IsUpdating;
+    private bool CanInstallUpdate() => _update is not null && !IsUpdating;
 
     [RelayCommand(CanExecute = nameof(CanInstallUpdate))]
     private async Task InstallUpdateAsync()
@@ -190,6 +287,12 @@ public sealed partial class MainViewModel
             return;
         }
 
+        if (!await _dialogs.ConfirmAsync("Aktualisieren",
+                "Achtung: Falls gerade ein Backup läuft, wird es abgebrochen.\nWillst du wirklich aktualisieren?", "Ja, aktualisieren"))
+        {
+            return;
+        }
+
         IsUpdating = true; // sperrt auch „Backup starten“
         UpdateStatus = "Update wird heruntergeladen …";
         UpdateText = UpdateStatus;
@@ -198,6 +301,16 @@ public sealed partial class MainViewModel
             var temp = AppPaths.ExePath + ".new";
             using var client = UpdateService.CreateClient();
             await UpdateService.DownloadAsync(client, _update!, temp);
+
+            // Erst jetzt abbrechen: scheitert der Download, läuft das Backup ungestört weiter.
+            if (IsRunning)
+            {
+                Cancel();
+                while (IsRunning)
+                {
+                    await Task.Delay(200);
+                }
+            }
             UpdateService.Replace(AppPaths.ExePath, temp);
             SelfInstaller.StartInstalled([]);
             System.Windows.Application.Current.Shutdown();

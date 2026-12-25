@@ -75,6 +75,12 @@ public partial class App : System.Windows.Application, IDisposable
         {
             _singleInstance?.ListenForActivation(() => Dispatcher.BeginInvoke(window.RestoreFromTray));
 
+            if (!startMinimized)
+            {
+                // Erst fragen, wenn das Fenster steht (greift nach Erstinstallation und Update).
+                Dispatcher.BeginInvoke(async () => await viewModel.OfferDesktopShortcutAsync(), DispatcherPriority.ApplicationIdle);
+            }
+
             _trayIcon = new TrayIconService(
                 onOpen: () => Dispatcher.BeginInvoke(window.RestoreFromTray),
                 onExit: () => Dispatcher.BeginInvoke(window.Close));
@@ -91,12 +97,21 @@ public partial class App : System.Windows.Application, IDisposable
                 onReminderDue: (days, scan) => Dispatcher.BeginInvoke(() => ShowReminderPopup(window, viewModel, days, scan)));
             _monitor.Start();
 
-            // Alle 5 Minuten nachsehen, ob die 6 Stunden um sind (hält auch Standby aus).
-            _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+            // Bei jedem Start prüfen; danach alle 5 Minuten nachsehen, ob die 6 Stunden um sind (hält auch Standby aus).
+            var startCheckDone = false;
+            _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
             _updateTimer.Tick += async (_, _) =>
             {
                 _updateTimer.Interval = TimeSpan.FromMinutes(5);
-                await viewModel.CheckForUpdateIfDueAsync();
+                if (startCheckDone)
+                {
+                    await viewModel.CheckForUpdateIfDueAsync();
+                }
+                else
+                {
+                    startCheckDone = true;
+                    await viewModel.CheckForUpdateCommand.ExecuteAsync(null);
+                }
             };
             _updateTimer.Start();
         }

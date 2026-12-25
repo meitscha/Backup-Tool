@@ -188,59 +188,65 @@
 
         <!-- Kopfzeile mit Update-Hinweis und Menü -->
         <Grid Grid.Row="1" Margin="24,-18,24,16" Visibility="{Binding IsMainPage, Converter={StaticResource BoolToVisibility}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel>
-                <TextBlock Text="Backup" FontSize="28" FontWeight="SemiBold" />
-                <WrapPanel Margin="0,8,0,0">
-                    <Border Style="{StaticResource StatusChip}">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="History24" Style="{StaticResource ChipIcon}" />
-                            <TextBlock Style="{StaticResource ChipText}" Text="{Binding LastBackupText}" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource StatusChip}">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon>
-                                <ui:SymbolIcon.Style>
-                                    <Style TargetType="ui:SymbolIcon" BasedOn="{StaticResource ChipIcon}">
-                                        <Setter Property="Symbol" Value="Clock24" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding TargetReachable}" Value="True">
-                                                <Setter Property="Symbol" Value="CheckmarkCircle24" />
-                                                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding TargetReachable}" Value="False">
-                                                <Setter Property="Symbol" Value="ErrorCircle24" />
-                                                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </ui:SymbolIcon.Style>
-                            </ui:SymbolIcon>
-                            <TextBlock Style="{StaticResource ChipText}" Text="{Binding BackgroundStatusText}" />
-                        </StackPanel>
-                    </Border>
-                    <Border>
-                        <Border.Style>
-                            <Style TargetType="Border" BasedOn="{StaticResource StatusChip}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding PendingText}" Value="">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="DocumentArrowUp20" Style="{StaticResource ChipIcon}" />
-                            <TextBlock Style="{StaticResource ChipText}" Text="{Binding PendingText}" />
-                        </StackPanel>
-                    </Border>
-                </WrapPanel>
+                <TextBlock Text="BackupTool" FontSize="28" FontWeight="SemiBold" />
             </StackPanel>
+
+            <WrapPanel Grid.Row="1" Grid.ColumnSpan="4" Margin="0,18,0,0">
+                <Border Style="{StaticResource StatusChip}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="History24" Style="{StaticResource ChipIcon}" />
+                        <TextBlock Style="{StaticResource ChipText}" Text="{Binding LastBackupText}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatusChip}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon>
+                            <ui:SymbolIcon.Style>
+                                <Style TargetType="ui:SymbolIcon" BasedOn="{StaticResource ChipIcon}">
+                                    <Setter Property="Symbol" Value="Clock24" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding TargetReachable}" Value="True">
+                                            <Setter Property="Symbol" Value="CheckmarkCircle24" />
+                                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding TargetReachable}" Value="False">
+                                            <Setter Property="Symbol" Value="ErrorCircle24" />
+                                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ui:SymbolIcon.Style>
+                        </ui:SymbolIcon>
+                        <TextBlock Style="{StaticResource ChipText}" Text="{Binding BackgroundStatusText}" />
+                    </StackPanel>
+                </Border>
+                <Border>
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource StatusChip}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding PendingText}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="DocumentArrowUp20" Style="{StaticResource ChipIcon}" />
+                        <TextBlock Style="{StaticResource ChipText}" Text="{Binding PendingText}" />
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
 
             <Border Grid.Column="1" Style="{StaticResource Card}" Padding="14,8" Margin="0,0,16,0" VerticalAlignment="Center"
                     Visibility="{Binding UpdateBannerOpen, Converter={StaticResource BoolToVisibility}}">
@@ -253,7 +259,25 @@
                 </StackPanel>
             </Border>
 
-            <ToggleButton x:Name="MenuButton" Grid.Column="2" VerticalAlignment="Center" Padding="10,8"
+            <Button Grid.Column="2" VerticalAlignment="Center" Margin="0,0,12,0" Cursor="Hand" ToolTip="Info öffnen"
+                    Command="{Binding ShowPageCommand}" CommandParameter="Info">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <TextBlock x:Name="Label" Background="Transparent" FontSize="13" Text="{Binding HeaderVersionText, Mode=OneWay}"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Label" Property="TextDecorations" Value="Underline" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Label" Property="TextDecorations" Value="Underline" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+
+            <ToggleButton x:Name="MenuButton" Grid.Column="3" VerticalAlignment="Center" Padding="10,8"
                           IsChecked="{Binding MenuOpen}" ToolTip="Menü" AutomationProperties.Name="Menü">
                 <ui:SymbolIcon Symbol="Navigation24" FontSize="20" />
             </ToggleButton>
@@ -415,6 +439,21 @@
                             <ui:Button Grid.Column="1" Margin="8,0,0,0" Content="Durchsuchen" Icon="{ui:SymbolIcon FolderOpen24}"
                                        Command="{Binding BrowseTargetCommand}" VerticalAlignment="Stretch" />
                         </Grid>
+                        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding TargetSpaceText}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding TargetSpaceText}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding TargetSpaceLow}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -575,17 +614,26 @@
                                            Text="{Binding Log.Count, StringFormat=({0:N0})}" />
                             </StackPanel>
                             <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-                                <CheckBox Content="Automatisch scrollen" IsChecked="{Binding AutoScroll}" MinWidth="0" />
+                                <ToggleButton IsChecked="{Binding ShowErrorsOnly}" Padding="10,5" Margin="8,0,0,0" VerticalAlignment="Center"
+                                              ToolTip="Nur Fehler und Warnungen anzeigen">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="Filter24" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="Nur Fehler" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </ToggleButton>
                                 <ui:Button Style="{StaticResource SmallButton}" Icon="{ui:SymbolIcon ArrowDownload24}"
                                            Content="Exportieren" Command="{Binding ExportLogCommand}"
                                            ToolTip="Protokoll als Textdatei speichern" />
-                                <ui:Button Style="{StaticResource SmallButton}" Content="Ordner öffnen" Icon="{ui:SymbolIcon FolderOpen24}"
-                                           Command="{Binding OpenLogsFolderCommand}" ToolTip="Ordner mit den exportierten Protokollen öffnen" />
+                                <ui:Button Style="{StaticResource SmallButton}" Icon="{ui:SymbolIcon FolderOpen24}"
+                                           Command="{Binding OpenLogsFolderCommand}" ToolTip="Ordner mit den exportierten Protokollen öffnen"
+                                           AutomationProperties.Name="Protokoll-Ordner öffnen" />
                                 <ui:Button Style="{StaticResource SmallButton}" Icon="{ui:SymbolIcon Broom24}"
                                            Command="{Binding ClearLogCommand}" ToolTip="Protokoll leeren"
                                            AutomationProperties.Name="Protokoll leeren" />
                             </StackPanel>
                         </Grid>
+                        <CheckBox DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,6,0,0" MinWidth="0"
+                                  Content="Automatisch scrollen" IsChecked="{Binding AutoScroll}" />
                         <Grid>
                             <ListBox x:Name="LogList"
                                      ItemsSource="{Binding Log}"
@@ -603,14 +651,17 @@
                                     </Style>
                                 </ListBox.ItemContainerStyle>
                             </ListBox>
-                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
-                                       Text="Hier erscheinen kopierte, verschobene und fehlerhafte Dateien.">
+                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
                                         <Setter Property="Visibility" Value="Collapsed" />
+                                        <Setter Property="Text" Value="Hier erscheinen kopierte, verschobene und fehlerhafte Dateien." />
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Log.Count}" Value="0">
+                                            <DataTrigger Binding="{Binding Items.Count, ElementName=LogList}" Value="0">
                                                 <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding ShowErrorsOnly}" Value="True">
+                                                <Setter Property="Text" Value="Keine Fehler." />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>

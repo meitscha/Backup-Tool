@@ -82,18 +82,45 @@ internal static class SelfInstaller
         CreateStartMenuShortcut();
     }
 
-    private static void CreateStartMenuShortcut()
+    private static void CreateStartMenuShortcut() =>
+        CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "BackupTool.lnk"));
+
+    /// <summary>Zeigt auf dem eigenen oder gemeinsamen Desktop schon eine Verknüpfung auf die installierte EXE?</summary>
+    public static bool HasDesktopShortcut() =>
+        new[] { Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.CommonDesktopDirectory }
+            .Select(Environment.GetFolderPath)
+            .Where(Directory.Exists)
+            .SelectMany(folder => Directory.GetFiles(folder, "*.lnk"))
+            .Any(link => OpenShortcut(link) is { } shortcut
+                && string.Equals(
+                    shortcut.GetType().InvokeMember("TargetPath", System.Reflection.BindingFlags.GetProperty, null, shortcut, null,
+                        System.Globalization.CultureInfo.InvariantCulture) as string,
+                    AppPaths.ExePath, StringComparison.OrdinalIgnoreCase));
+
+    public static void CreateDesktopShortcut() =>
+        CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "BackupTool.lnk"));
+
+    /// <summary>Öffnet eine vorhandene oder neue .lnk-Datei über WScript.Shell.</summary>
+    private static object? OpenShortcut(string link)
     {
-        var link = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "BackupTool.lnk");
         if (Type.GetTypeFromProgID("WScript.Shell") is not { } type || Activator.CreateInstance(type) is not { } shell)
+        {
+            return null;
+        }
+        return type.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, [link],
+            System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private static void CreateShortcut(string link)
+    {
+        if (OpenShortcut(link) is not { } shortcut)
         {
             return;
         }
-        var shortcut = type.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, [link], System.Globalization.CultureInfo.InvariantCulture)!;
-        var shortcutType = shortcut.GetType();
-        shortcutType.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, shortcut, [AppPaths.ExePath], System.Globalization.CultureInfo.InvariantCulture);
-        shortcutType.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty, null, shortcut, [AppPaths.Home], System.Globalization.CultureInfo.InvariantCulture);
-        shortcutType.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, shortcut, null, System.Globalization.CultureInfo.InvariantCulture);
+        var type = shortcut.GetType();
+        type.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, shortcut, [AppPaths.ExePath], System.Globalization.CultureInfo.InvariantCulture);
+        type.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty, null, shortcut, [AppPaths.Home], System.Globalization.CultureInfo.InvariantCulture);
+        type.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, shortcut, null, System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private static Version FileVersion(string path)

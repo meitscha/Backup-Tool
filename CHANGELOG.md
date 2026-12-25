@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.2.2 – 2026-12-25
+
+### Neu
+- Platzangabe unter dem Ziel („Frei · benötigt“), rot und mit Warnung im Protokoll, wenn der Platz knapp sein könnte
+- Umschalter „Nur Fehler“ beim Protokoll (zeigt Fehler und Warnungen)
+- Version mit Update-Status neben dem Menü
+- Update-Prüfung bei jedem Programmstart
+- Sicherheitsabfrage vor dem Aktualisieren; ein laufendes Backup wird erst nach dem Download abgebrochen
+- Einmalige Frage, ob eine Desktop-Verknüpfung angelegt werden soll
+
+### Geändert
+- Überschrift heißt „BackupTool“, mehr Abstand zur Statuszeile
+- Protokoll: „Ordner öffnen“ nur noch als Symbol, „Automatisch scrollen“ unten rechts
+
 ## 3.2.1 – 2026-12-25
 
 ### Neu

@@ -71,6 +71,16 @@ internal static class ScreenshotRunner
                 await Task.Delay(600);
             }
 
+            if (options.FakeLog)
+            {
+                foreach (var kind in new[] { BackupTool.Core.Backup.LogKind.Info, BackupTool.Core.Backup.LogKind.Copied,
+                             BackupTool.Core.Backup.LogKind.Warning, BackupTool.Core.Backup.LogKind.Copied, BackupTool.Core.Backup.LogKind.Error })
+                {
+                    viewModel.Log.Add(new BackupTool.Core.Backup.LogEntry(DateTime.Now, kind, $"Beispiel: {kind}"));
+                }
+                viewModel.ShowErrorsOnly = true;
+                await Task.Delay(300);
+            }
             if (options.FakeStatus)
             {
                 viewModel.UpdateBackgroundStatus(new BackupTool.Core.Monitoring.BackgroundScanResult(true, null, 132, 48_000_000, 0));

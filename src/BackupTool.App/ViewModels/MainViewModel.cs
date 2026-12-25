@@ -50,6 +50,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _uiTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(100) };
         _uiTimer.Tick += (_, _) => PumpEngineEvents();
         _initialized = true;
+        _ = RefreshTargetSpaceAsync();
     }
 
     /// <summary>Nach jedem Schub neuer Logzeilen (für automatisches Scrollen).</summary>
@@ -108,7 +109,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string noticeText = "";
 
-    partial void OnTargetPathChanged(string value) => SaveSettings();
+    partial void OnTargetPathChanged(string value)
+    {
+        SaveSettings();
+        _neededBytes = null;
+        _ = RefreshTargetSpaceAsync(delay: true);
+    }
 
     partial void OnIncrementalChanged(bool value) => SaveSettings();
 
@@ -343,6 +349,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             UpdateLastBackupText();
         }
 
+        _neededBytes = null;
+        _ = RefreshTargetSpaceAsync();
         ShowSummary(result);
         RunFinished?.Invoke(this, EventArgs.Empty);
     }
@@ -604,6 +612,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public void UpdateBackgroundStatus(BackgroundScanResult? scan)
     {
         TargetReachable = scan?.TargetReachable;
+        _neededBytes = scan is { TargetReachable: true } ? scan.PendingBytes : null;
+        _ = RefreshTargetSpaceAsync();
         if (scan is null)
         {
             BackgroundStatusText = "Keine Quelle oder kein Ziel eingestellt";

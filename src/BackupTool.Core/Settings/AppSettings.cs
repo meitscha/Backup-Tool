@@ -42,6 +42,9 @@ public sealed class AppSettings
     /// <summary>Die Windows-Kopie des Desktop-Hintergrunds mitsichern.</summary>
     public bool BackupWallpaper { get; set; }
 
+    /// <summary>Die Frage nach einer Desktop-Verknüpfung wurde schon gestellt (oder war unnötig).</summary>
+    public bool DesktopShortcutAsked { get; set; }
+
     /// <summary>Zeitpunkt der letzten erfolgreichen Sicherung (UTC).</summary>
     public DateTimeOffset? LastBackupUtc { get; set; }
 
