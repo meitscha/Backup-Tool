@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.4.1 – 2026-12-25
+
+### Neu
+- Die Info-Seite erklärt, was das Programm macht und wo Lesezeichen und Desktop-Hintergrund am Ziel liegen
+- Die Info-Seite ist breiter und lässt sich scrollen
+
 ## 3.4.0 – 2026-12-25
 
 ### Neu

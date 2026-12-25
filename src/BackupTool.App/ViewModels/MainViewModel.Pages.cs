@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net.Http;
 using BackupTool.App.Services;
 using BackupTool.Core;
+using BackupTool.Core.Paths;
 using BackupTool.Core.Backup;
 using BackupTool.Core.Updates;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -27,7 +28,7 @@ public sealed partial class MainViewModel
     public static string VersionText => $"Version {AppVersion}";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsMainPage), nameof(IsSettingsPage), nameof(IsInfoPage))]
+    [NotifyPropertyChangedFor(nameof(IsMainPage), nameof(IsSettingsPage), nameof(IsInfoPage), nameof(ExtrasTargetText))]
     private AppPage page;
 
     public bool IsMainPage => Page == AppPage.Main;
@@ -294,6 +295,20 @@ public sealed partial class MainViewModel
     public static string ExtrasHint => $"Alles Angehakte wird in {ExtrasFolder.DefaultPath} gesammelt und von dort mitgesichert.";
 
     /// <summary>Gewählte Quellen plus der Sammelordner mit allem, was zusätzlich angehakt ist.</summary>
+    /// <summary>Wo Lesezeichen und Hintergrund am Ziel landen (für die Info-Seite).</summary>
+    public string ExtrasTargetText
+    {
+        get
+        {
+            var target = TargetPath.Trim();
+            // Bewusst „User“ statt des echten Benutzernamens.
+            var source = $@"C:\Users\User\{ExtrasFolder.FolderName}";
+            return "Am Ziel findest du beides hier: " + (Path.IsPathFullyQualified(target)
+                ? PathMapper.MapToTarget(source, target)
+                : PathMapper.MapToTarget(source, @"Z:\Ziel").Replace(@"Z:\Ziel", "<Ziel>"));
+        }
+    }
+
     private List<string> SourcesWithExtras()
     {
         var extras = ExtrasFolder.Update(_settings.BookmarkBrowsers, _settings.BackupWallpaper);

@@ -33,7 +33,8 @@
         </Style>
     </UserControl.Resources>
 
-    <StackPanel MaxWidth="640" HorizontalAlignment="Left" MinWidth="640">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel MaxWidth="900" HorizontalAlignment="Left" MinWidth="900">
         <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
             <ui:Button Icon="{ui:SymbolIcon ArrowLeft24}" Command="{Binding ShowPageCommand}" CommandParameter="Main"
                        ToolTip="Zurück" AutomationProperties.Name="Zurück" Margin="0,0,12,0" />
@@ -45,6 +46,22 @@
                 <TextBlock Text="BackupTool" FontSize="18" FontWeight="SemiBold" />
                 <TextBlock Margin="0,8,0,0" TextWrapping="Wrap"
                            Text="1:1-Kopie auf NAS oder Laufwerk, inkrementell. Dateien bleiben am Ziel direkt lesbar." />
+                <TextBlock Margin="0,14,0,0" FontWeight="SemiBold" Text="Gleiche Ordnerpfade" />
+                <TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
+                           Text="Die Dateien liegen am Ziel im selben Ordnerpfad wie auf deinem PC, zum Beispiel C:\Users\User\Desktop unter Ziel\C\Users\User\Desktop. Nichts wird gepackt oder verschlüsselt." />
+                <TextBlock Margin="0,14,0,0" FontWeight="SemiBold" Text="So funktioniert es" />
+                <TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
+                           Text="Links wählst du Quellen, Ausnahmen und Ziel und klickst auf „Backup starten“. Inkrementell werden nur neue und geänderte Dateien kopiert, bei der Vollkopie alles." />
+                <TextBlock Margin="0,14,0,0" FontWeight="SemiBold" Text="Papierkorb" />
+                <TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
+                           Text="Löschst du Ordner oder Dateien, oder entfernst du eine Quelle aus der Liste, werden sie beim nächsten Backup auch aus der Sicherung genommen und in den Ordner „_Papierkorb“ am Ziel verschoben. Er wird nie automatisch geleert." />
+                <TextBlock Margin="0,14,0,0" FontWeight="SemiBold" Text="Außerdem" />
+                <TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
+                           Text="Auf Wunsch sichert es Lesezeichen und Desktop-Hintergrund mit, erinnert dich an fällige Backups und fährt den PC nach der Sicherung herunter." />
+                <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding ExtrasTargetText, Mode=OneWay}" />
+                <TextBlock Margin="0,14,0,0" FontWeight="SemiBold" Text="Updates" />
+                <TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
+                           Text="Das Programm sucht selbst nach neuen Versionen und zeigt sie an. Installiert wird nur, wenn du es willst. Achtung: Ein laufendes Backup wird bei der Installation des Updates abgebrochen." />
                 <Button Style="{StaticResource TextLink}" Margin="0,16,0,0" Tag="{x:Static ui:SymbolRegular.ArrowSync24}"
                         Content="{Binding VersionText, Mode=OneWay}" Command="{Binding CheckForUpdateCommand}"
                         ToolTip="Klicken, um nach Updates zu suchen" />
@@ -68,4 +85,5 @@
             </StackPanel>
         </ui:Card>
     </StackPanel>
+    </ScrollViewer>
 </UserControl>
