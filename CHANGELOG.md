@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.4.3 – 2026-12-27
+
+### Geändert
+- „Mit Windows starten“ startet immer unsichtbar im Infobereich neben der Uhr
+- Ein Klick auf die Version oben rechts sucht nach Updates und meldet das Ergebnis (die Info-Seite bleibt im Menü)
+- Die Info-Seite zeigt jede Rubrik in einer eigenen Karte
+
+### Behoben
+- Der Autostart funktionierte nicht (falscher Registry-Pfad); ein vorhandener Eintrag wird automatisch umgezogen
+
 ## 3.4.2 – 2026-12-25
 
 ### Geändert

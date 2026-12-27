@@ -7,8 +7,25 @@ namespace BackupTool.App.Services;
 [SupportedOSPlatform("windows")]
 public static class AutostartService
 {
-    private const string RunKeyPath = @"Software\Microsoft\CurrentVersion\Run";
+    private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+
+    /// <summary>Falscher Pfad bis 3.4.2 (ohne "Windows"), den Windows nie gelesen hat.</summary>
+    private const string LegacyRunKeyPath = @"Software\Microsoft\CurrentVersion\Run";
+
     private const string ValueName = "BackupTool";
+
+    /// <summary>Zieht einen Eintrag vom alten, falschen Pfad an die richtige Stelle um.</summary>
+    public static void MigrateLegacyEntry()
+    {
+        using var legacy = Registry.CurrentUser.OpenSubKey(LegacyRunKeyPath, writable: true);
+        if (legacy?.GetValue(ValueName) is null)
+        {
+            return;
+        }
+
+        SetEnabled(true);
+        legacy.DeleteValue(ValueName, throwOnMissingValue: false);
+    }
 
     public static bool IsEnabled()
     {

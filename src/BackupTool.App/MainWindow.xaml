@@ -259,8 +259,8 @@
                 </StackPanel>
             </Border>
 
-            <Button Grid.Column="2" VerticalAlignment="Center" Margin="0,0,12,0" Cursor="Hand" ToolTip="Info öffnen"
-                    Command="{Binding ShowPageCommand}" CommandParameter="Info">
+            <Button Grid.Column="2" VerticalAlignment="Center" Margin="0,0,12,0" Cursor="Hand" ToolTip="Nach neuer Version suchen"
+                    Command="{Binding CheckForUpdateFromHeaderCommand}">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
                         <TextBlock x:Name="Label" Background="Transparent" FontSize="13" Text="{Binding HeaderVersionText, Mode=OneWay}"

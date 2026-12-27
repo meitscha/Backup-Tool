@@ -12,6 +12,9 @@ public interface IDialogService
 
     /// <summary>Rückfrage mit Bestätigen/Abbrechen; true nur bei ausdrücklicher Bestätigung.</summary>
     Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText = "Abbrechen");
+
+    /// <summary>Reine Meldung mit „OK“.</summary>
+    Task ShowMessageAsync(string title, string message);
 }
 
 /// <summary>Native Windows-Dialoge (unterstützen auch Netzwerkpfade und lange Pfade).</summary>
@@ -63,6 +66,17 @@ internal sealed class DialogService : IDialogService
             CloseButtonText = cancelText,
         };
         return await box.ShowDialogAsync() == Wpf.Ui.Controls.MessageBoxResult.Primary;
+    }
+
+    public async Task ShowMessageAsync(string title, string message)
+    {
+        var box = new Wpf.Ui.Controls.MessageBox
+        {
+            Title = title,
+            Content = message,
+            CloseButtonText = "OK",
+        };
+        await box.ShowDialogAsync();
     }
 
     private static string? ExistingOrNull(string? directory) =>

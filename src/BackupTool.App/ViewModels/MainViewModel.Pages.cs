@@ -417,6 +417,29 @@ public sealed partial class MainViewModel
         }
     }
 
+    /// <summary>Klick auf die Version in der Kopfzeile: prüfen und das Ergebnis melden.</summary>
+    [RelayCommand]
+    private async Task CheckForUpdateFromHeaderAsync()
+    {
+        if (IsUpdating)
+        {
+            return;
+        }
+        while (_checking)
+        {
+            await Task.Delay(100); // Die automatische Prüfung läuft gerade.
+        }
+        var before = _settings.LastUpdateCheckUtc;
+        await CheckForUpdateAsync();
+
+        var message = _settings.LastUpdateCheckUtc == before
+            ? UpdateStatus // Prüfung fehlgeschlagen.
+            : _update is null
+                ? $"Keine neue Version. Du hast bereits die neueste ({VersionText})."
+                : $"Neue Version {_update.Version} verfügbar. Zum Installieren oben auf „Aktualisieren“ klicken.";
+        await _dialogs.ShowMessageAsync("Update-Prüfung", message);
+    }
+
     public void ShowUpdate(UpdateInfo? update)
     {
         _update = update;

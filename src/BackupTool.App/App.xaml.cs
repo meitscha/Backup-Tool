@@ -60,8 +60,8 @@ public partial class App : System.Windows.Application, IDisposable
         var window = new MainWindow(viewModel);
         MainWindow = window;
 
-        var startMinimized = e.Args.Any(a => string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase))
-                             && settings.MinimizeToTray;
+        // Autostart: Fenster gar nicht erst zeigen, nur das Symbol im Infobereich (unabhängig von MinimizeToTray).
+        var startMinimized = e.Args.Any(a => string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase));
         if (startMinimized)
         {
             window.WindowState = WindowState.Minimized;

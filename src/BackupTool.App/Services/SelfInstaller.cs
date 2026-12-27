@@ -75,6 +75,7 @@ internal static class SelfInstaller
         {
             return; // Testlauf: Startmenü und Registry nicht anfassen.
         }
+        AutostartService.MigrateLegacyEntry();
         if (AutostartService.IsEnabled())
         {
             AutostartService.SetEnabled(true);
