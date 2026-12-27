@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.4.4 – 2026-12-27
+
+### Neu
+- Ein Klick auf „neue/geänderte Dateien“ zeigt die betroffenen Ordner mit Änderungen und Größe
+
+### Behoben
+- Meldungsfenster erscheinen über dem Programmfenster statt immer auf dem Hauptbildschirm
+
 ## 3.4.3 – 2026-12-27
 
 ### Geändert

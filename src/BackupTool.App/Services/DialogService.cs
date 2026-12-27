@@ -65,6 +65,7 @@ internal sealed class DialogService : IDialogService
             PrimaryButtonText = confirmText,
             CloseButtonText = cancelText,
         };
+        CenterOverMainWindow(box);
         return await box.ShowDialogAsync() == Wpf.Ui.Controls.MessageBoxResult.Primary;
     }
 
@@ -76,7 +77,34 @@ internal sealed class DialogService : IDialogService
             Content = message,
             CloseButtonText = "OK",
         };
+        CenterOverMainWindow(box);
         await box.ShowDialogAsync();
+    }
+
+    /// <summary>
+    /// WPF-UI zentriert die MessageBox beim Laden immer auf dem Hauptbildschirm.
+    /// Dieser später angemeldete Handler setzt sie danach mittig über das Programmfenster.
+    /// </summary>
+    private static void CenterOverMainWindow(Wpf.Ui.Controls.MessageBox box)
+    {
+        var owner = System.Windows.Application.Current.MainWindow;
+        if (owner is not { IsVisible: true })
+        {
+            return;
+        }
+
+        box.Owner = owner;
+        box.Loaded += (_, _) =>
+        {
+            // Über PointToScreen, damit es auch bei maximiertem Fenster stimmt.
+            var middle = owner.PointToScreen(new System.Windows.Point(owner.ActualWidth / 2, owner.ActualHeight / 2));
+            if (System.Windows.PresentationSource.FromVisual(owner)?.CompositionTarget is { } target)
+            {
+                middle = target.TransformFromDevice.Transform(middle);
+                box.Left = middle.X - (box.ActualWidth / 2);
+                box.Top = middle.Y - (box.ActualHeight / 2);
+            }
+        };
     }
 
     private static string? ExistingOrNull(string? directory) =>

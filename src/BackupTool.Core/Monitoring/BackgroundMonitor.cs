@@ -12,7 +12,14 @@ public sealed record BackgroundScanResult(
     string? TargetError,
     long PendingFiles,
     long PendingBytes,
-    long TrashedFiles);
+    long TrashedFiles)
+{
+    /// <summary>Ordner mit neuen oder geänderten Dateien, nach Pfad sortiert.</summary>
+    public IReadOnlyList<PendingFolder> Folders { get; init; } = [];
+}
+
+/// <summary>Ein Quellordner und wie viel darin (ohne Unterordner) zu sichern ist.</summary>
+public sealed record PendingFolder(string Path, long NewFiles, long ChangedFiles, long Bytes);
 
 /// <summary>
 /// Prüft im Hintergrund ohne Schreibzugriff auf die Sicherung, ob das Ziel erreichbar ist
@@ -46,6 +53,14 @@ public static class PendingChangesScanner
         long pendingFiles = 0;
         long pendingBytes = 0;
         long trashedFiles = 0;
+        var folders = new Dictionary<string, (long New, long Changed, long Bytes)>(PathHelper.Comparer);
+
+        void AddToFolder(string file, long bytes, bool isNew)
+        {
+            var folder = Path.GetDirectoryName(file) ?? file;
+            var sum = folders.GetValueOrDefault(folder);
+            folders[folder] = (sum.New + (isNew ? 1 : 0), sum.Changed + (isNew ? 0 : 1), sum.Bytes + bytes);
+        }
 
         foreach (var root in roots)
         {
@@ -65,6 +80,7 @@ public static class PendingChangesScanner
                 {
                     pendingFiles++;
                     pendingBytes += sourceMeta.Length;
+                    AddToFolder(root, sourceMeta.Length, isNew: true);
                 }
                 else
                 {
@@ -74,6 +90,7 @@ public static class PendingChangesScanner
                     {
                         pendingFiles++;
                         pendingBytes += sourceMeta.Length;
+                        AddToFolder(root, sourceMeta.Length, isNew: false);
                     }
                 }
                 continue;
@@ -93,9 +110,18 @@ public static class PendingChangesScanner
             pendingFiles += plan.Copies.Count;
             pendingBytes += plan.Copies.Sum(c => c.Length);
             trashedFiles += plan.Trash.Count;
+            foreach (var copy in plan.Copies)
+            {
+                AddToFolder(PathHelper.Combine(root, copy.RelativePath), copy.Length, copy.Reason == CopyReason.New);
+            }
         }
 
-        return new BackgroundScanResult(true, null, pendingFiles, pendingBytes, trashedFiles);
+        return new BackgroundScanResult(true, null, pendingFiles, pendingBytes, trashedFiles)
+        {
+            Folders = [.. folders
+                .OrderBy(f => f.Key, PathHelper.Comparer)
+                .Select(f => new PendingFolder(f.Key, f.Value.New, f.Value.Changed, f.Value.Bytes))],
+        };
     }
 
     private static List<string> NormalizeDistinctRoots(IReadOnlyList<string> sources)

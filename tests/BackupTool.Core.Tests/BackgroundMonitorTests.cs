@@ -65,6 +65,26 @@ public sealed class BackgroundMonitorTests : IDisposable
     }
 
     [Fact]
+    public async Task PendingChangesScanner_GroupsChangesByFolder()
+    {
+        var source = Path.Combine(_tempRoot, "Src");
+        var target = Path.Combine(_tempRoot, "Dst");
+        Directory.CreateDirectory(Path.Combine(source, "Sub"));
+        Directory.CreateDirectory(target);
+        File.WriteAllText(Path.Combine(source, "a.txt"), "12345");
+        File.WriteAllText(Path.Combine(source, "Sub", "b.txt"), "12");
+        var mapped = BackupTool.Core.Paths.PathMapper.MapToTarget(source, target);
+        Directory.CreateDirectory(Path.Combine(mapped, "Sub"));
+        File.WriteAllText(Path.Combine(mapped, "Sub", "b.txt"), "anderer Inhalt");
+
+        var result = await PendingChangesScanner.ScanAsync(new BackupOptions([source], [], target, true));
+
+        Assert.Equal(
+            [new PendingFolder(source, 1, 0, 5), new PendingFolder(Path.Combine(source, "Sub"), 0, 1, 2)],
+            result.Folders);
+    }
+
+    [Fact]
     public async Task PendingChangesScanner_ReportsReachableAndCountsNewFiles()
     {
         var sourceDir = Path.Combine(_tempRoot, "Source");

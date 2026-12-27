@@ -104,7 +104,15 @@ internal static class ScreenshotRunner
             }
             if (options.FakeStatus)
             {
-                viewModel.UpdateBackgroundStatus(new BackupTool.Core.Monitoring.BackgroundScanResult(true, null, 132, 48_000_000, 0));
+                viewModel.UpdateBackgroundStatus(new BackupTool.Core.Monitoring.BackgroundScanResult(true, null, 132, 48_000_000, 0)
+                {
+                    Folders =
+                    [
+                        new(@"C:\Users\User\Desktop", 2, 0, 40_000),
+                        new(@"C:\Users\User\Documents\Rechnungen", 3, 7, 2_000_000),
+                        new(@"C:\Users\User\Pictures\Fotos\2026\Sommerurlaub\Italien\Strand", 120, 0, 45_960_000),
+                    ],
+                });
                 await Task.Delay(300);
             }
             if (options.FakeUpdate)
@@ -118,6 +126,22 @@ internal static class ScreenshotRunner
             }
             await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
             Render(window, options.ScreenshotPath!);
+
+            // Popups sind eigene Fenster: die Ordnerliste als zweites Bild speichern.
+            if (options.FakeStatus && window.FindName("PendingPopup") is System.Windows.Controls.Primitives.Popup { Child: FrameworkElement list } popup)
+            {
+                viewModel.PendingOpen = true;
+                await Task.Delay(600);
+                var image = new RenderTargetBitmap((int)list.ActualWidth, (int)list.ActualHeight + 6, 96, 96, PixelFormats.Pbgra32);
+                image.Render(list);
+                var png = new PngBitmapEncoder();
+                png.Frames.Add(BitmapFrame.Create(image));
+                using (var file = File.Create(Path.ChangeExtension(options.ScreenshotPath!, ".ordner.png")))
+                {
+                    png.Save(file);
+                }
+                popup.IsOpen = false;
+            }
 
             if (options.ReportPath is not null)
             {

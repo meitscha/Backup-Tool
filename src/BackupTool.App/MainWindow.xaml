@@ -231,7 +231,7 @@
                         <TextBlock Style="{StaticResource ChipText}" Text="{Binding BackgroundStatusText}" />
                     </StackPanel>
                 </Border>
-                <Border>
+                <Border x:Name="PendingChip">
                     <Border.Style>
                         <Style TargetType="Border" BasedOn="{StaticResource StatusChip}">
                             <Style.Triggers>
@@ -241,11 +241,68 @@
                             </Style.Triggers>
                         </Style>
                     </Border.Style>
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="DocumentArrowUp20" Style="{StaticResource ChipIcon}" />
-                        <TextBlock Style="{StaticResource ChipText}" Text="{Binding PendingText}" />
-                    </StackPanel>
+                    <!-- Anklickbar, sobald es Ordner mit Änderungen gibt -->
+                    <ToggleButton IsChecked="{Binding PendingOpen}" Cursor="Hand" ToolTip="Geänderte Ordner anzeigen">
+                        <ToggleButton.Template>
+                            <ControlTemplate TargetType="ToggleButton">
+                                <StackPanel Orientation="Horizontal" Background="Transparent">
+                                    <ui:SymbolIcon Symbol="DocumentArrowUp20" Style="{StaticResource ChipIcon}" />
+                                    <TextBlock x:Name="Label" Style="{StaticResource ChipText}" Text="{Binding PendingText}" />
+                                </StackPanel>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Label" Property="TextDecorations" Value="Underline" />
+                                    </Trigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                        <Setter TargetName="Label" Property="TextDecorations" Value="Underline" />
+                                    </Trigger>
+                                    <DataTrigger Binding="{Binding PendingFolders.Count}" Value="0">
+                                        <Setter Property="IsEnabled" Value="False" />
+                                    </DataTrigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </ToggleButton.Template>
+                    </ToggleButton>
                 </Border>
+                <Popup x:Name="PendingPopup" IsOpen="{Binding PendingOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=PendingChip}"
+                       Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+                    <Border Margin="0,6,0,0" Padding="14" Width="640"
+                            Background="{DynamicResource ApplicationBackgroundBrush}"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8"
+                            TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="Geänderte Ordner" Margin="0,0,0,8" />
+                            <Grid Margin="0,0,12,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="80" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource Caption}" Text="Ordner" />
+                                <TextBlock Grid.Column="1" Margin="12,0,0,0" Style="{StaticResource Caption}" Text="Änderungen" />
+                                <TextBlock Grid.Column="2" Style="{StaticResource Caption}" TextAlignment="Right" Text="Größe" />
+                            </Grid>
+                            <ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding PendingFolders}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,4,12,4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="150" />
+                                                    <ColumnDefinition Width="80" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding ShortPath}" ToolTip="{Binding Path}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="1" Margin="12,0,0,0" Style="{StaticResource Caption}" Text="{Binding Status}" />
+                                                <TextBlock Grid.Column="2" Style="{StaticResource Caption}" TextAlignment="Right" Text="{Binding Size}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </StackPanel>
+                    </Border>
+                </Popup>
             </WrapPanel>
 
             <Border Grid.Column="1" Style="{StaticResource Card}" Padding="14,8" Margin="0,0,16,0" VerticalAlignment="Center"

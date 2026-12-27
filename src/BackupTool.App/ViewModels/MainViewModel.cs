@@ -640,8 +640,26 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _ = RefreshTargetSpaceAsync();
     }
 
+    /// <summary>Liste unter der Anzeige "neue/geänderte Dateien".</summary>
+    [ObservableProperty]
+    private IReadOnlyList<PendingFolderRow> pendingFolders = [];
+
+    [ObservableProperty]
+    private bool pendingOpen;
+
     public void UpdateBackgroundStatus(BackgroundScanResult? scan)
     {
+        PendingFolders = [.. (scan?.Folders ?? []).Select(f => new PendingFolderRow(
+            f.Path,
+            BackupTool.Core.Paths.PathShortener.Middle(f.Path, 48),
+            string.Join(" · ", new[] { (f.NewFiles, "neu"), (f.ChangedFiles, "geändert") }
+                .Where(s => s.Item1 > 0).Select(s => $"{s.Item1:N0} {s.Item2}")),
+            ByteFormatter.Format(f.Bytes)))];
+        if (PendingFolders.Count == 0)
+        {
+            PendingOpen = false;
+        }
+
         _neededScanning = false;
         TargetReachable = scan?.TargetReachable;
         _neededBytes = scan is { TargetReachable: true } ? scan.PendingBytes : null;
@@ -685,3 +703,5 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _cts?.Dispose();
     }
 }
+
+public sealed record PendingFolderRow(string Path, string ShortPath, string Status, string Size);
