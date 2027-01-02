@@ -57,7 +57,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public event EventHandler? LogAppended;
 
     /// <summary>Wenn ein Lauf endet (Erfolg, Fehler oder Abbruch).</summary>
-    public event EventHandler? RunFinished;
+    public event EventHandler<BackupResult>? RunFinished;
 
     // ------------------------------------------------------------------ Konfiguration
 
@@ -363,7 +363,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _neededBytes = null;
         _ = RefreshTargetSpaceAsync();
         ShowSummary(result);
-        RunFinished?.Invoke(this, EventArgs.Empty);
+        RunFinished?.Invoke(this, result);
 
         if (ShouldShutdown(result.Status))
         {

@@ -22,6 +22,7 @@ public sealed class BackgroundMonitorController : IDisposable
 
     private Task? _loopTask;
     private bool _reminderShownThisSession;
+    private int _finishedBackups;
 
     public BackgroundMonitorController(
         Func<AppSettings> getSettings,
@@ -47,6 +48,22 @@ public sealed class BackgroundMonitorController : IDisposable
         _loopTask = Task.Run(() => RunLoopAsync(_cts.Token), CancellationToken.None);
     }
 
+    /// <summary>
+    /// Nach einem Lauf die Anzeige aktualisieren: Bei vollem Erfolg steht nichts mehr an,
+    /// sonst wird neu geprüft, was noch fehlt.
+    /// </summary>
+    public void BackupFinished(BackupStatus status)
+    {
+        Interlocked.Increment(ref _finishedBackups);
+        if (status == BackupStatus.Success)
+        {
+            _onScanCompleted(new BackgroundScanResult(true, null, 0, 0, 0));
+            return;
+        }
+        var ct = _cts.Token;
+        _ = Task.Run(() => CheckOnceAsync(remind: false, ct: ct), CancellationToken.None);
+    }
+
     public void ResetSessionReminder() => _reminderShownThisSession = false;
 
     private async Task RunLoopAsync(CancellationToken ct)
@@ -55,7 +72,7 @@ public sealed class BackgroundMonitorController : IDisposable
         {
             // Gleich beim Start prüfen. Direkt nach dem Windows-Start sind Netzwerk/NAS
             // oft noch nicht bereit: dann nach kurzer Zeit erneut, erst dann ggf. erinnern.
-            var first = await CheckOnceAsync(remindOnlyIfReachable: true, ct).ConfigureAwait(false);
+            var first = await CheckOnceAsync(remindOnlyIfReachable: true, ct: ct).ConfigureAwait(false);
             var wait = first is { TargetReachable: false }
                 ? StartupRetry
                 : TimeSpan.FromMinutes(Math.Max(5, _getSettings().BackgroundScanIntervalMinutes));
@@ -74,7 +91,7 @@ public sealed class BackgroundMonitorController : IDisposable
         }
     }
 
-    public async Task<BackgroundScanResult?> CheckOnceAsync(bool remindOnlyIfReachable = false, CancellationToken ct = default)
+    public async Task<BackgroundScanResult?> CheckOnceAsync(bool remindOnlyIfReachable = false, bool remind = true, CancellationToken ct = default)
     {
         var settings = _getSettings();
         if (_isBackupRunning())
@@ -82,6 +99,7 @@ public sealed class BackgroundMonitorController : IDisposable
             return null;
         }
 
+        var finishedBefore = Volatile.Read(ref _finishedBackups);
         BackgroundScanResult? scanResult = null;
         if (settings.Sources.Count > 0 && !string.IsNullOrWhiteSpace(settings.TargetPath))
         {
@@ -103,10 +121,16 @@ public sealed class BackgroundMonitorController : IDisposable
             }
         }
 
+        // Während der Prüfung lief ein Backup: das Ergebnis ist veraltet, BackupFinished meldet das neue.
+        if (_isBackupRunning() || finishedBefore != Volatile.Read(ref _finishedBackups))
+        {
+            return null;
+        }
         _onScanCompleted(scanResult);
 
         var now = DateTimeOffset.UtcNow;
-        if (!_reminderShownThisSession
+        if (remind
+            && !_reminderShownThisSession
             && !(remindOnlyIfReachable && scanResult is { TargetReachable: false })
             && BackupReminderPolicy.ShouldRemind(now, settings.LastBackupUtc, settings.ReminderSnoozedUntilUtc, settings.ReminderDays)
             && settings.LastBackupUtc is { } lastBackup)

@@ -11,6 +11,7 @@ public partial class MainWindow : FluentWindow
 {
     private readonly MainViewModel _viewModel;
     private bool _closeAfterRun;
+    private bool _exitRequested;
 
     public MainWindow(MainViewModel viewModel)
     {
@@ -70,9 +71,35 @@ public partial class MainWindow : FluentWindow
         }
     }
 
-    /// <summary>Schließen während eines Laufs: erst sauber abbrechen, dann schließen.</summary>
+    /// <summary>Beendet das Programm wirklich (Infobereich → Beenden); das X legt das Fenster nur ab.</summary>
+    public void ExitApplication()
+    {
+        AllowClose();
+        Close();
+    }
+
+    /// <summary>Ab jetzt schließt das Fenster wirklich, z. B. beim Abmelden oder Herunterfahren von Windows.</summary>
+    public void AllowClose() => _exitRequested = true;
+
+    /// <summary>
+    /// Das X verhält sich wie Minimieren, ein laufendes Backup läuft weiter.
+    /// Beim echten Beenden während eines Laufs: erst sauber abbrechen, dann schließen.
+    /// </summary>
     protected override void OnClosing(CancelEventArgs e)
     {
+        if (!_exitRequested)
+        {
+            e.Cancel = true;
+            // Erst nach dem Schließvorgang, sonst darf WPF das Fenster nicht ausblenden.
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (!_exitRequested)
+                {
+                    WindowState = WindowState.Minimized;
+                }
+            });
+            return;
+        }
         if (_viewModel.IsRunning)
         {
             e.Cancel = true;
@@ -88,6 +115,7 @@ public partial class MainWindow : FluentWindow
 
     protected override void OnClosed(EventArgs e)
     {
+        _exitRequested = true;
         _viewModel.Dispose();
         base.OnClosed(e);
     }

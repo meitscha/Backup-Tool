@@ -13,6 +13,11 @@ internal static class SelfInstaller
     public static bool IsInstalledCopy =>
         string.Equals(Environment.ProcessPath, AppPaths.ExePath, StringComparison.OrdinalIgnoreCase);
 
+    private const string DeleteSourceSwitch = "--delete-source";
+
+    /// <summary>Noch kein BackupTool im festen Ordner: erst fragen, dann installieren.</summary>
+    public static bool IsFirstInstall => !File.Exists(AppPaths.ExePath);
+
     /// <summary>Kopiert sich bei Bedarf. Eine neuere installierte Version bleibt unangetastet.</summary>
     public static void Install()
     {
@@ -28,8 +33,11 @@ internal static class SelfInstaller
         UpdateService.Replace(target, temp);
     }
 
-    /// <summary>Startet die installierte EXE; sie wartet, bis dieser Prozess beendet ist.</summary>
-    public static void StartInstalled(IEnumerable<string> args)
+    /// <summary>
+    /// Startet die installierte EXE; sie wartet, bis dieser Prozess beendet ist,
+    /// und löscht auf Wunsch die heruntergeladene Datei (diese EXE kann sich nicht selbst löschen).
+    /// </summary>
+    public static void StartInstalled(IEnumerable<string> args, bool deleteSource = false)
     {
         var start = new ProcessStartInfo(AppPaths.ExePath) { UseShellExecute = false };
         foreach (var arg in args)
@@ -38,6 +46,11 @@ internal static class SelfInstaller
         }
         start.ArgumentList.Add("--wait-for");
         start.ArgumentList.Add(Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (deleteSource)
+        {
+            start.ArgumentList.Add(DeleteSourceSwitch);
+            start.ArgumentList.Add(Environment.ProcessPath!);
+        }
         using var process = Process.Start(start);
     }
 
@@ -57,6 +70,54 @@ internal static class SelfInstaller
         {
             // Schon beendet.
         }
+    }
+
+    /// <summary>
+    /// Löscht nach der Erstinstallation die heruntergeladene Datei, aber nur,
+    /// wenn sie Byte für Byte der installierten EXE entspricht.
+    /// </summary>
+    public static async Task DeleteDownloadedSourceAsync(string[] args)
+    {
+        var index = Array.IndexOf(args, DeleteSourceSwitch);
+        if (index < 0 || index + 1 >= args.Length || !IsInstalledCopy)
+        {
+            return;
+        }
+        var source = args[index + 1];
+        if (string.Equals(Path.GetFullPath(source), AppPaths.ExePath, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        // Windows oder der Virenscanner halten die Datei nach dem Beenden manchmal noch kurz fest.
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            try
+            {
+                if (File.Exists(source) && await HaveSameContentAsync(source, AppPaths.ExePath))
+                {
+                    File.Delete(source);
+                }
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                await Task.Delay(1000);
+            }
+        }
+    }
+
+    private static async Task<bool> HaveSameContentAsync(string first, string second)
+    {
+        if (new FileInfo(first).Length != new FileInfo(second).Length)
+        {
+            return false;
+        }
+        await using var a = File.OpenRead(first);
+        await using var b = File.OpenRead(second);
+        var hashA = await System.Security.Cryptography.SHA256.HashDataAsync(a);
+        var hashB = await System.Security.Cryptography.SHA256.HashDataAsync(b);
+        return hashA.AsSpan().SequenceEqual(hashB);
     }
 
     /// <summary>Verknüpfung im Startmenü, Autostart auf die installierte EXE, Reste entfernen.</summary>

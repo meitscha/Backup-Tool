@@ -6,8 +6,10 @@ namespace BackupTool.App.Services;
 /// </summary>
 public sealed class SingleInstanceService : IDisposable
 {
-    private const string MutexName = @"Local\BackupTool_SingleInstance_Mutex_v1";
-    private const string EventName = @"Local\BackupTool_Activate_Event_v1";
+    // Testläufe (eigener Ordner) sollen das installierte, laufende Programm nicht stören.
+    private static readonly string Suffix = BackupTool.Core.AppPaths.IsOverridden ? "_Test" : "";
+    private static readonly string MutexName = @"Local\BackupTool_SingleInstance_Mutex_v1" + Suffix;
+    private static readonly string EventName = @"Local\BackupTool_Activate_Event_v1" + Suffix;
 
     private readonly Mutex _mutex;
     private readonly EventWaitHandle _activateEvent;

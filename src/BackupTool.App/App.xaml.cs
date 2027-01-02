@@ -36,12 +36,17 @@ public partial class App : System.Windows.Application, IDisposable
                 return;
             }
 
-            if (SelfInstaller.IsPublished && !SelfInstaller.IsInstalledCopy && TryMoveToInstallFolder(e.Args))
+            if (SelfInstaller.IsPublished && !SelfInstaller.IsInstalledCopy)
             {
-                Shutdown();
-                return;
+                var firstInstall = SelfInstaller.IsFirstInstall;
+                if ((firstInstall && !ConfirmInstallation()) || TryMoveToInstallFolder(e.Args, deleteSource: firstInstall))
+                {
+                    Shutdown();
+                    return;
+                }
             }
             PrepareHomeFolder();
+            _ = SelfInstaller.DeleteDownloadedSourceAsync(e.Args);
         }
 
         var store = new SettingsStore(dev.SettingsPath);
@@ -59,6 +64,7 @@ public partial class App : System.Windows.Application, IDisposable
 
         var window = new MainWindow(viewModel);
         MainWindow = window;
+        SessionEnding += (_, _) => window.AllowClose();
 
         // Autostart: Fenster gar nicht erst zeigen, nur das Symbol im Infobereich (unabhängig von MinimizeToTray).
         var startMinimized = e.Args.Any(a => string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase));
@@ -83,7 +89,7 @@ public partial class App : System.Windows.Application, IDisposable
 
             _trayIcon = new TrayIconService(
                 onOpen: () => Dispatcher.BeginInvoke(window.RestoreFromTray),
-                onExit: () => Dispatcher.BeginInvoke(window.Close));
+                onExit: () => Dispatcher.BeginInvoke(window.ExitApplication));
             _trayIcon.UpdateTooltip(viewModel.FormatTrayTooltip(null));
 
             _monitor = new BackgroundMonitorController(
@@ -98,6 +104,7 @@ public partial class App : System.Windows.Application, IDisposable
             {
                 ScanStarted = () => Dispatcher.BeginInvoke(viewModel.ShowScanStarted),
             };
+            viewModel.RunFinished += (_, result) => _monitor?.BackupFinished(result.Status);
             _monitor.Start();
 
             // Bei jedem Start prüfen; danach alle 5 Minuten nachsehen, ob die 6 Stunden um sind (hält auch Standby aus).
@@ -127,15 +134,21 @@ public partial class App : System.Windows.Application, IDisposable
 #endif
     }
 
+    private static bool ConfirmInstallation() =>
+        System.Windows.MessageBox.Show(
+            "Soll BackupTool auf diesem PC installiert werden?\n\n"
+            + "Das Programm wird in deinen Benutzerordner (AppData) kopiert, die heruntergeladene Datei wird danach gelöscht.",
+            "BackupTool installieren", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+
     /// <summary>Kopiert sich nach AppData und startet von dort; bei Fehlern läuft diese EXE weiter.</summary>
-    private bool TryMoveToInstallFolder(string[] args)
+    private bool TryMoveToInstallFolder(string[] args, bool deleteSource)
     {
         try
         {
             SelfInstaller.Install();
             _singleInstance?.Dispose();
             _singleInstance = null;
-            SelfInstaller.StartInstalled(args);
+            SelfInstaller.StartInstalled(args, deleteSource);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)

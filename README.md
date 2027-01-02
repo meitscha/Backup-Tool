@@ -21,9 +21,9 @@ Schlankes Windows-Backup-Tool (C# / .NET 10, WPF + WPF-UI) für 1:1-Kopien auf e
 
 ## Installation
 
-`BackupTool.exe` aus dem neuesten Release herunterladen und starten. Das Programm kopiert sich nach
+`BackupTool.exe` aus dem neuesten Release herunterladen und starten. Nach einer Rückfrage kopiert sich das Programm nach
 `%LOCALAPPDATA%\Programs\BackupTool` (dort liegen auch `settings.json` und `Protokolle`) und legt eine
-Startmenü-Verknüpfung an. Die heruntergeladene Datei kann danach gelöscht werden.
+Startmenü-Verknüpfung an. Die heruntergeladene Datei wird danach gelöscht.
 
 Alle Änderungen stehen im [Changelog](CHANGELOG.md).
 

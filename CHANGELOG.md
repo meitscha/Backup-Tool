@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.4.5 – 2027-01-02
+
+### Neu
+- Bei der Erstinstallation wird gefragt, ob BackupTool installiert werden soll; danach wird die heruntergeladene Datei gelöscht
+
+### Geändert
+- Das X legt das Fenster ab wie beim Minimieren, ein laufendes Backup läuft weiter; beendet wird über das Symbol neben der Uhr
+- Eigene Protokolle werden nie mitgesichert
+
+### Behoben
+- Nach einer Sicherung zeigte die Anzeige weiter die alten geänderten Dateien
+
 ## 3.4.4 – 2026-12-27
 
 ### Neu

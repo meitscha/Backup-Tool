@@ -65,6 +65,42 @@ public sealed class BackgroundMonitorTests : IDisposable
     }
 
     [Fact]
+    public async Task OwnLogs_AreNeverBackedUp_AndSettingsAreBackedUpButNotPending()
+    {
+        var source = Path.Combine(_tempRoot, "User");
+        var home = Path.Combine(source, "AppData", "BackupTool");
+        var target = Path.Combine(_tempRoot, "Dst");
+        Directory.CreateDirectory(home);
+        Directory.CreateDirectory(target);
+        File.WriteAllText(Path.Combine(source, "a.txt"), "12345");
+        var settingsFile = Path.Combine(home, "settings.json");
+        File.WriteAllText(settingsFile, "{}");
+        var logFile = Path.Combine(home, "Protokolle", "Protokoll.txt");
+        Directory.CreateDirectory(Path.GetDirectoryName(logFile)!);
+        File.WriteAllText(logFile, "Log");
+        var options = new BackupOptions([source], [], target, true);
+
+        var before = Environment.GetEnvironmentVariable(AppPaths.HomeVariable);
+        try
+        {
+            Environment.SetEnvironmentVariable(AppPaths.HomeVariable, home);
+            Assert.Equal(1, (await PendingChangesScanner.ScanAsync(options)).PendingFiles);
+
+            var result = await new BackupEngine().RunAsync(options, null, CancellationToken.None);
+            Assert.Equal(BackupStatus.Success, result.Status);
+            Assert.True(File.Exists(BackupTool.Core.Paths.PathMapper.MapToTarget(settingsFile, target)));
+            Assert.False(File.Exists(BackupTool.Core.Paths.PathMapper.MapToTarget(logFile, target)));
+
+            File.WriteAllText(settingsFile, "{ \"neu\": 1 }");
+            Assert.Equal(0, (await PendingChangesScanner.ScanAsync(options)).PendingFiles);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(AppPaths.HomeVariable, before);
+        }
+    }
+
+    [Fact]
     public async Task PendingChangesScanner_GroupsChangesByFolder()
     {
         var source = Path.Combine(_tempRoot, "Src");

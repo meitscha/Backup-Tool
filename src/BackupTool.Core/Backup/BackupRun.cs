@@ -162,8 +162,9 @@ internal sealed class BackupRun
             throw new FatalBackupException("Keine gültige Quelle ausgewählt.");
         }
 
+        // Eigene Protokolle sind fest ausgenommen (steht bewusst nicht in der Liste der Ausnahmen).
         var exclusions = new List<string>();
-        foreach (var exclusion in _options.Exclusions)
+        foreach (var exclusion in _options.Exclusions.Append(AppPaths.LogsDirectory))
         {
             if (PathHelper.TryNormalize(exclusion, out var path))
             {

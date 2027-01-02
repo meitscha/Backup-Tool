@@ -12,7 +12,7 @@
         <ui:Card Margin="0,0,0,12" HorizontalContentAlignment="Stretch">
             <StackPanel>
                 <TextBlock Text="Programm" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10" />
-                <CheckBox IsChecked="{Binding MinimizeToTray}" Content="Beim Minimieren in die Taskleiste ausblenden" />
+                <CheckBox IsChecked="{Binding MinimizeToTray}" Content="Beim Minimieren und Schließen in die Taskleiste ausblenden" />
                 <CheckBox Margin="0,10,0,0" IsChecked="{Binding AutostartEnabled}" Content="Mit Windows starten (minimiert in der Taskleiste)" />
             </StackPanel>
         </ui:Card>

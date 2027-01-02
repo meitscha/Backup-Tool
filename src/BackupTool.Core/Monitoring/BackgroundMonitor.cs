@@ -48,7 +48,9 @@ public static class PendingChangesScanner
 
         var target = check.NormalizedPath;
         var roots = NormalizeDistinctRoots(options.Sources);
-        var exclusions = BuildExclusions(options.Exclusions);
+        // Protokolle werden nie gesichert. Die Einstellungen schon, sie zählen hier aber nicht:
+        // jeder Lauf schreibt sie neu, sie stünden sonst sofort wieder als geändert da.
+        var exclusions = BuildExclusions([.. options.Exclusions, AppPaths.LogsDirectory, AppPaths.SettingsPath]);
 
         long pendingFiles = 0;
         long pendingBytes = 0;
